@@ -109,7 +109,7 @@
 
     var $ = function (sel) { return root.querySelector(sel); };
     function promoMatch(p) {
-      if (state.cat && (names ? p.name !== state.cat : (p.cats || []).indexOf(state.cat) < 0)) return false;
+      if (state.cat && (names ? (p.grp || p.name) !== state.cat : (p.cats || []).indexOf(state.cat) < 0)) return false;
       if (state.type && p.type !== state.type) return false;
       return true;
     }
