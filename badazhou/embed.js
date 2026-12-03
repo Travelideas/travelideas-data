@@ -28,7 +28,7 @@
     '.bdz-update h3{margin:0 0 6px;font-size:18px}',
     '.bdz-update .bdz-r{font-weight:700;margin-top:6px}',
     '.bdz-update .bdz-tag{display:inline-block;font-size:13px;border-radius:999px;padding:1px 8px;margin-right:6px;background:#fff;border:1px solid #E7C98B}',
-    '.bdz-filter{position:sticky;top:0;z-index:5;background:#FAF6EE;border:1px solid #D8C7A8;border-radius:12px;padding:12px;margin:12px 0}',
+    '.bdz-filter{background:#FAF6EE;border:1px solid #D8C7A8;border-radius:12px;padding:12px;margin:12px 0}',
     '.bdz-filter .bdz-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0}',
     '.bdz .bdz-filter input[type=search],.bdz .bdz-filter select{font-size:15px;padding:6px 10px;border:1px solid #D8C7A8;border-radius:8px;background:#fff;color:#2D3748;width:auto;max-width:100%;margin:0}',
     '.bdz .bdz-filter label{display:inline-flex;align-items:center;gap:4px;font-size:15px;color:#2D3748;margin:0}',
@@ -41,15 +41,15 @@
     '.bdz-nav a{font-size:14px;padding:3px 10px;border-radius:999px;background:#fff;border:1px solid #D8C7A8;color:#1c1917;text-decoration:none}',
     '.bdz-region{font-size:22px;font-weight:800;margin:28px 0 8px;padding-bottom:6px;border-bottom:2px solid #D8C7A8}',
     '.bdz-group{font-size:18px;font-weight:700;margin:18px 0 6px}',
-    '.bdz-hotel{background:#fff;border:1px solid #EDE3D1;border-radius:12px;padding:12px 14px;margin:10px 0}',
-    '.bdz-hotel h4{margin:0 0 4px;font-size:17px}',
-    '.bdz-hot{color:#C53030;font-weight:800;white-space:nowrap}',
-    '.bdz-en{color:#78716c;font-size:13px}',
-    '.bdz-promo{margin:8px 0 0;padding-top:8px;border-top:1px dashed #EDE3D1}',
-    '.bdz-promo:first-of-type{border-top:0;padding-top:0}',
-    '.bdz-t{font-weight:700}',
-    '.bdz-new{color:#C53030;font-weight:800}',
-    '.bdz-l{white-space:pre-line}',
+    '.bdz-hotel-card{margin:0 0 28px}',
+    '.bdz-jump-list{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}',
+    '.bdz .bdz-jump-btn:hover{background-color:#2D2926!important}',
+    '@media (max-width:600px){.bdz .bdz-jump-btn{font-size:15px!important;padding:7px 14px!important}.bdz-jump-list{gap:8px}}',
+    '.bdz-group-section{scroll-margin-top:12px}',
+    '.bdz-hot-badge{white-space:nowrap}',
+    '.bdz-en{color:#78716c;font-size:13px;text-align:center;margin:-6px 0 4px}',
+    '.bdz-promo-title{font-weight:700;margin-bottom:4px}',
+    '.bdz-promo-line{white-space:pre-line}',
     '.bdz-empty{color:#78716c;padding:20px;text-align:center}',
     '.bdz-note{color:#78716c;font-size:13px}',
   ].join('');
@@ -61,6 +61,44 @@
     s.textContent = CSS;
     document.head.appendChild(s);
   }
+
+  // ---------- 排版樣式（行內樣式加 !important，避免被 Blogger 版型蓋掉）----------
+  var ST = {
+    group: 'background: linear-gradient(90deg, #1A1A1A 0%, #2D2926 100%); color: #FDE68A !important; border-left: 6px solid #C59B27 !important; padding: 14px 20px; border-radius: 0 12px 12px 0; font-size: 22px; font-weight: 700; margin: 36px 0 20px 0;',
+    hotel: 'background-color:#1A1A1A!important; color:#FFFFFF!important; padding:12px 18px; border-radius:10px; font-size:19px; font-weight:700; margin:0 0 12px 0; text-align:center; border-bottom:2px solid #C59B27;',
+    hot: 'background-color:#DC2626!important; color:#FFFFFF!important; padding:3px 10px; border-radius:999px; font-size:14px; font-weight:700; margin-left:6px; vertical-align:middle;',
+    block: 'background-color:#F8FAFC; border-left:4px solid #1A1A1A!important; padding:14px 18px; border-radius:0 10px 10px 0; margin-top:12px;',
+    exBlock: 'background-color:#FAF6EC; border-left:4px solid #C59B27!important; padding:14px 18px; border-radius:0 10px 10px 0; margin-top:12px;',
+    isNew: 'background-color:#DC2626!important; color:#FFFFFF!important; padding:2px 8px; border-radius:6px; font-size:14px; font-weight:700; margin-right:4px; display:inline-block;',
+    green: 'background-color:#15803D!important; color:#FFFFFF!important; padding:2px 8px; border-radius:6px; font-size:14px; font-weight:700;',
+    amber: 'background-color:#D97706!important; color:#FFFFFF!important; padding:2px 8px; border-radius:6px; font-size:14px; font-weight:700;',
+    gold: 'background-color:#B45F06!important; color:#FFFFFF!important; padding:3px 10px; border-radius:6px; font-weight:700; display:inline-block;',
+    hlName: 'color:#C73F1D; font-weight:800;',
+    jumpBox: 'background-color:#F8F6F1; border:1px solid #E7E2D8; border-radius:18px; padding:18px 16px 20px; margin:12px 0;',
+    jumpTitle: 'text-align:center; font-size:20px; font-weight:700; color:#1A1A1A; margin:0 0 14px; letter-spacing:1px;',
+    jumpBtn: 'background-color:#1A1A1A!important; color:#FDE68A!important; border:1px solid #C59B27!important; border-radius:999px; padding:9px 20px; font-size:17px; font-weight:700; cursor:pointer; line-height:1.4; margin:0; box-shadow:none; text-transform:none;',
+    hlBody: 'color:#C73F1D; font-weight:700;',
+  };
+  // 專案名稱拆成：名稱、預訂方式、截止日（新資料有欄位；舊資料從標題拆）
+  function splitTitle(p) {
+    if (p.name != null) {
+      var e = /｜(.+?) 前$/.exec(p.title || '');
+      return { name: p.name, type: p.type || '', end: p.end || (e ? e[1] : '') };
+    }
+    var m = /^(.*?)(?:（([^（）]*)）)?(?:｜(.+?) 前)?$/.exec(p.title || '') || [];
+    return { name: m[1] || p.title || '', type: m[2] || '', end: m[3] || '' };
+  }
+  function typeBadge(t) {
+    if (/^(折後價|折后价|訂立享|订立享)$/.test(t)) return '<span class="bdz-badge bdz-tag-green" style="' + ST.green + '">' + esc(t) + '</span>';
+    if (/^(訂後改|订后改|確認後享|确认后享)$/.test(t)) return '<span class="bdz-badge bdz-tag-amber" style="' + ST.amber + '">' + esc(t) + '</span>';
+    return '（' + esc(t) + '）';
+  }
+  // 高亮只加顏色，不改字
+  var RE_NAME = /(\d+(?:\.\d+)?\s*-\s*\d+(?:\.\d+)?\s*折|\d+(?:\.\d+)?\s*折(?![抵扣])|住\s*\d+\s*付\s*\d+|第\s*[2二]\s*晚半價|半價)/g;
+  var RE_BODY = /((?:US\$|HK\$|NT\$|S\$|RM|\$|¥|￥)\s?\d[\d,]*(?:\.\d+)?|\d[\d,]*(?:\.\d+)?(?:\s*-\s*\d[\d,]*(?:\.\d+)?)?\s*(?:美金|美元|日元|日圓|日幣|円|港幣|港元|人民幣|新台幣|台幣|泰銖|新幣|新加坡幣|新加坡元|韓元|韓幣|澳門幣|令吉|印尼盾|越南盾|披索|比索|USD|HKD|JPY|RMB|CNY|SGD|THB|MYR|KRW|MOP|TWD)|雙倍|三倍)/g;
+  function hl(s, re, style) { return esc(s).replace(re, '<span style="' + style + '">$1</span>'); }
+  function hlName(s) { return hl(s, RE_NAME, ST.hlName); }
+  function hlBody(s) { return hl(s, RE_BODY, ST.hlBody); }
 
   // ---------- 本次更新 ----------
   function renderUpdate(root, data) {
@@ -87,10 +125,15 @@
     var names = data.promoNames || null; // 新格式：全部活動名稱 [[名稱, 間數]]
     var cats = data.categories || [];
     var types = data.types || [];
-    var groups = [];
-    data.regions.forEach(function (r) { r.groups.forEach(function (g) { if (groups.indexOf(g.name) < 0) groups.push(g.name); }); });
+    var groups = [], gCount = {};
+    data.regions.forEach(function (r) { r.groups.forEach(function (g) { if (groups.indexOf(g.name) < 0) groups.push(g.name); gCount[g.name] = (gCount[g.name] || 0) + g.hotels.length; }); });
+    // 依酒店集團快速跳轉：短名（萬豪、洲際…）＋間數；「其他酒店集團」放最後
+    var jumpList = groups.filter(function (g) { return g !== '其他酒店集團'; }).sort(function (x, y) { return gCount[y] - gCount[x]; }).concat(groups.indexOf('其他酒店集團') >= 0 ? ['其他酒店集團'] : []);
+    var shortName = function (g) { return g.replace(/\s*酒店集團$/, '') || g; };
 
     root.innerHTML = '<div class="bdz">' +
+      (jumpList.length > 1 ? '<div class="bdz-jump" style="' + ST.jumpBox + '"><div class="bdz-jump-title" style="' + ST.jumpTitle + '">🧭 依酒店集團快速跳轉</div><div class="bdz-jump-list">' +
+        jumpList.map(function (g) { return '<button type="button" class="bdz-jump-btn" data-jump="' + esc(g) + '" style="' + ST.jumpBtn + '">' + esc(shortName(g)) + ' (' + gCount[g] + ')</button>'; }).join('') + '</div></div>' : '') +
       '<div class="bdz-filter">' +
       '<div class="bdz-row"><input type="search" class="bdz-q" placeholder="搜尋酒店名稱、城市或活動，例如：住3付2、萬豪、曼谷">' +
       '<span>共 <span class="bdz-count"></span> 間酒店、<span class="bdz-pcount"></span> 個活動</span></div>' +
@@ -102,7 +145,7 @@
       (data.regions.length > 1 ? '<select class="bdz-region-s"><option value="">全部地區</option>' + data.regions.map(function (r) { return '<option>' + esc(r.label) + '</option>'; }).join('') + '</select>' : '') +
       '<select class="bdz-group-s"><option value="">全部集團</option>' + groups.map(function (g) { return '<option>' + esc(g) + '</option>'; }).join('') + '</select>' +
       '<select class="bdz-type-s"><option value="">全部預訂方式</option>' + types.map(function (t) { return '<option>' + esc(t) + '</option>'; }).join('') + '</select>' +
-      '<label><input type="checkbox" class="bdz-hot-c"> 只看熱銷</label></div>' +
+      '<label><input type="checkbox" class="bdz-hot-c"> 只看熱門</label></div>' +
       '<div class="bdz-nav"></div></div>' +
       '<div class="bdz-body"></div>' +
       '<p class="bdz-note">資料更新：' + esc(fmtDate(data.publishedAt)) + '。每間酒店的優惠內容各不相同，請於預訂前查看詳情，並以酒店確認為準。</p></div>';
@@ -134,7 +177,7 @@
             nHotels++; nPromos += ps.length;
             gHtml.push(hotelHtml(h, ps));
           });
-          if (gHtml.length) rHtml.push('<div class="bdz-group">🏨 ' + esc(g.name) + '（' + gHtml.length + '）</div>' + gHtml.join(''));
+          if (gHtml.length) rHtml.push('<div class="bdz-group-section" data-bdz-group="' + esc(g.name) + '"><h2 class="bdz-group-title" style="' + ST.group + '">🏨 ' + esc(g.name) + '</h2>' + gHtml.join('') + '</div>');
         });
         if (rHtml.length) {
           var id = 'bdz-' + data.article + '-r' + ri;
@@ -147,29 +190,43 @@
       $('.bdz-nav').innerHTML = nav.length > 1 ? nav.join('') : '';
       $('.bdz-body').innerHTML = out.length ? out.join('') : '<div class="bdz-empty">沒有符合條件的酒店，請換個條件試試。</div>';
     }
+    // 排版規格（Eric 2026-12-03）：集團大標題、酒店卡片、一般方案黑邊框、專享價金邊框、標籤顏色、折扣與金額高亮
     function hotelHtml(h, ps) {
-      var hot = h.hot ? ' <span class="bdz-hot">🔥 熱銷' + (h.hot <= 3 ? ' NO.' + h.hot : '') + '</span>' : '';
-      var html = '<div class="bdz-hotel"><h4>🔶 ' + esc(h.name) + hot + '</h4>' +
+      var hot = h.hot ? '<span class="bdz-hot-badge" style="' + ST.hot + '">🔥 熱門' + (h.hot <= 3 ? ' NO.' + h.hot : '') + '</span>' : '';
+      var html = '<div class="bdz-hotel-card"><h3 class="bdz-hotel-title" style="' + ST.hotel + '">🔶 ' + esc(h.name) + (hot ? ' ' + hot : '') + ' 🔶</h3>' +
         (h.en || h.city ? '<div class="bdz-en">' + esc([h.en, h.city].filter(Boolean).join('｜')) + '</div>' : '');
       ps.forEach(function (p) {
-        html += '<div class="bdz-promo"><div class="bdz-t">' + (p.isNew ? '<span class="bdz-new">🆕 NEW</span>' : '🎁') + ' 專案名稱：' + esc(p.title) + '</div>' +
-          p.lines.map(function (l) { return '<div class="bdz-l">' + esc(l.icon ? l.icon + ' ' : '') + esc(l.text) + '</div>'; }).join('') + '</div>';
+        var t = splitTitle(p);
+        html += '<div class="bdz-promo-block" style="' + ST.block + '"><div class="bdz-promo-title">' +
+          (p.isNew ? '<span class="bdz-badge bdz-badge-new" style="' + ST.isNew + '">🆕 NEW</span>' : '') +
+          '🎁專案名稱：' + hlName(t.name) + (t.type ? ' ' + typeBadge(t.type) : '') + (t.end ? '｜' + esc(t.end) + ' 前' : '') + '</div>' +
+          p.lines.map(function (l) { return '<div class="bdz-promo-line">' + esc(l.icon && l.icon !== '•' ? l.icon : '') + hlBody(l.text) + '</div>'; }).join('') + '</div>';
       });
       if (h.benefit && !(state.cat || state.type)) {
         var b = h.benefit;
-        html += '<div class="bdz-promo"><div class="bdz-t">🎁 專案名稱：八大洲專享價</div>';
-        if (b.items) {
-          // 照八大洲標的禮遇逐項列出；標準以外的（例：100 美金）用粗體標成亮點
-          html += '<div>⭐ 活動優惠：' + (b.minNights > 1 ? b.minNights + '晚起預訂，' : '') + '預訂【專享價】可享以下禮遇</div>' +
-            b.items.map(function (x) { return '<div class="bdz-l">' + (x.std ? '✅ ' + esc(x.t) : '🌟 <b>' + esc(x.t) + '</b>') + '</div>'; }).join('');
-        } else {
-          html += '<div>⭐ 活動優惠：' + (b.minNights > 1 ? b.minNights + '晚起預訂' : '') + '【專享價】享受原有' + (b.extras.length ? '以及以下禮遇' : '禮遇') + '</div>' +
-            b.extras.map(function (x) { return '<div class="bdz-l">✅ ' + esc(x) + '</div>'; }).join('');
-        }
-        html += '</div>';
+        var items = b.items ? b.items.map(function (x) { return x.t; }) : b.extras;
+        html += '<div class="bdz-promo-block bdz-exclusive-block" style="' + ST.exBlock + '"><div class="bdz-promo-title">🎁專案名稱：<span class="bdz-badge bdz-badge-gold" style="' + ST.gold + '">八大洲專享價</span></div>' +
+          '<div class="bdz-promo-line">⭐活動優惠：' + (b.minNights > 1 ? b.minNights + '晚起預訂，' : '') + (b.items ? '預訂【專享價】可享以下禮遇' : '【專享價】享受原有' + (items.length ? '以及以下禮遇' : '禮遇')) + '</div>' +
+          items.map(function (x) { return '<div class="bdz-promo-line">✅' + hlBody(x) + '</div>'; }).join('') + '</div>';
       }
       return html + '</div>';
     }
+    root.querySelectorAll('.bdz-jump-btn').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var g = b.getAttribute('data-jump');
+        var find = function () { return [].filter.call(root.querySelectorAll('.bdz-group-section'), function (x) { return x.getAttribute('data-bdz-group') === g; })[0]; };
+        var el = find();
+        if (!el) { // 被篩選條件藏起來了 → 清掉篩選再跳
+          state = { q: '', cat: '', type: '', region: '', group: '', hot: false };
+          root.querySelectorAll('.bdz-filter input[type=search]').forEach(function (x) { x.value = ''; });
+          root.querySelectorAll('.bdz-filter select').forEach(function (x) { x.value = ''; });
+          root.querySelectorAll('.bdz-filter input[type=checkbox]').forEach(function (x) { x.checked = false; });
+          root.querySelectorAll('.bdz-chip').forEach(function (x) { x.classList.toggle('on', !x.getAttribute('data-cat')); });
+          draw(); el = find();
+        }
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
     $('.bdz-q').addEventListener('input', function (e) { state.q = e.target.value.trim(); draw(); });
     root.querySelectorAll('.bdz-chip').forEach(function (b) {
       b.addEventListener('click', function () {
