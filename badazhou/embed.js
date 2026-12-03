@@ -125,15 +125,22 @@
     var names = data.promoNames || null; // 新格式：全部活動名稱 [[名稱, 間數]]
     var cats = data.categories || [];
     var types = data.types || [];
-    var groups = [], gCount = {};
-    data.regions.forEach(function (r) { r.groups.forEach(function (g) { if (groups.indexOf(g.name) < 0) groups.push(g.name); gCount[g.name] = (gCount[g.name] || 0) + g.hotels.length; }); });
-    // 依酒店集團快速跳轉：短名（萬豪、洲際…）＋間數；「其他酒店集團」放最後
-    var jumpList = groups.filter(function (g) { return g !== '其他酒店集團'; }).sort(function (x, y) { return gCount[y] - gCount[x]; }).concat(groups.indexOf('其他酒店集團') >= 0 ? ['其他酒店集團'] : []);
+    var groups = [];
+    data.regions.forEach(function (r) { r.groups.forEach(function (g) { if (groups.indexOf(g.name) < 0) groups.push(g.name); }); });
+    var multi = data.regions.length > 1;
+    // 依酒店集團快速跳轉：短名（萬豪、洲際…）＋間數，多到少，「其他」放最後。
+    // 只有一個地區 → 放在篩選上方；多個地區（台港澳韓、東南亞）→ 每個地區標題下各放一個，只列該地區的集團
     var shortName = function (g) { return g.replace(/\s*酒店集團$/, '') || g; };
+    function jumpBox(r) {
+      var gs = r.groups.map(function (g) { return [g.name, g.hotels.length]; })
+        .sort(function (x, y) { return (x[0] === '其他酒店集團') - (y[0] === '其他酒店集團') || y[1] - x[1]; });
+      if (gs.length < 2) return '';
+      return '<div class="bdz-jump" style="' + ST.jumpBox + '"><div class="bdz-jump-title" style="' + ST.jumpTitle + '">🧭 ' + (multi ? esc(r.label) + '・' : '') + '依酒店集團快速跳轉</div><div class="bdz-jump-list">' +
+        gs.map(function (g) { return '<button type="button" class="bdz-jump-btn" data-jump="' + esc(g[0]) + '" data-jump-r="' + esc(r.label) + '" style="' + ST.jumpBtn + '">' + esc(shortName(g[0])) + ' (' + g[1] + ')</button>'; }).join('') + '</div></div>';
+    }
 
     root.innerHTML = '<div class="bdz">' +
-      (jumpList.length > 1 ? '<div class="bdz-jump" style="' + ST.jumpBox + '"><div class="bdz-jump-title" style="' + ST.jumpTitle + '">🧭 依酒店集團快速跳轉</div><div class="bdz-jump-list">' +
-        jumpList.map(function (g) { return '<button type="button" class="bdz-jump-btn" data-jump="' + esc(g) + '" style="' + ST.jumpBtn + '">' + esc(shortName(g)) + ' (' + gCount[g] + ')</button>'; }).join('') + '</div></div>' : '') +
+      (multi ? '' : jumpBox(data.regions[0])) +
       '<div class="bdz-filter">' +
       '<div class="bdz-row"><input type="search" class="bdz-q" placeholder="搜尋酒店名稱、城市或活動，例如：住3付2、萬豪、曼谷">' +
       '<span>共 <span class="bdz-count"></span> 間酒店、<span class="bdz-pcount"></span> 個活動</span></div>' +
@@ -177,12 +184,12 @@
             nHotels++; nPromos += ps.length;
             gHtml.push(hotelHtml(h, ps));
           });
-          if (gHtml.length) rHtml.push('<div class="bdz-group-section" data-bdz-group="' + esc(g.name) + '"><h2 class="bdz-group-title" style="' + ST.group + '">🏨 ' + esc(g.name) + '</h2>' + gHtml.join('') + '</div>');
+          if (gHtml.length) rHtml.push('<div class="bdz-group-section" data-bdz-group="' + esc(g.name) + '" data-bdz-region="' + esc(r.label) + '"><h2 class="bdz-group-title" style="' + ST.group + '">🏨 ' + esc(g.name) + '</h2>' + gHtml.join('') + '</div>');
         });
         if (rHtml.length) {
           var id = 'bdz-' + data.article + '-r' + ri;
           nav.push('<a href="#' + id + '">📍 ' + esc(r.label) + '</a>');
-          out.push('<div class="bdz-region" id="' + id + '">📍 ' + esc(r.label) + '</div>' + rHtml.join(''));
+          out.push('<div class="bdz-region" id="' + id + '">📍 ' + esc(r.label) + '</div>' + (multi ? jumpBox(r) : '') + rHtml.join(''));
         }
       });
       $('.bdz-count').textContent = nHotels;
@@ -211,10 +218,13 @@
       }
       return html + '</div>';
     }
-    root.querySelectorAll('.bdz-jump-btn').forEach(function (b) {
-      b.addEventListener('click', function () {
-        var g = b.getAttribute('data-jump');
-        var find = function () { return [].filter.call(root.querySelectorAll('.bdz-group-section'), function (x) { return x.getAttribute('data-bdz-group') === g; })[0]; };
+    // 跳轉按鈕會跟著清單重畫，所以掛在外層
+    root.addEventListener('click', function (ev) {
+      var b = ev.target.closest && ev.target.closest('.bdz-jump-btn');
+      if (!b) return;
+      (function () {
+        var g = b.getAttribute('data-jump'), rl = b.getAttribute('data-jump-r');
+        var find = function () { return [].filter.call(root.querySelectorAll('.bdz-group-section'), function (x) { return x.getAttribute('data-bdz-group') === g && x.getAttribute('data-bdz-region') === rl; })[0]; };
         var el = find();
         if (!el) { // 被篩選條件藏起來了 → 清掉篩選再跳
           state = { q: '', cat: '', type: '', region: '', group: '', hot: false };
@@ -225,7 +235,7 @@
           draw(); el = find();
         }
         if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      });
+      })();
     });
     $('.bdz-q').addEventListener('input', function (e) { state.q = e.target.value.trim(); draw(); });
     root.querySelectorAll('.bdz-chip').forEach(function (b) {
