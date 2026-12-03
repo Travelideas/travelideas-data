@@ -84,6 +84,7 @@
   function renderList(root, data) {
     injectCss();
     var state = { q: '', cat: '', type: '', region: '', group: '', hot: false };
+    var names = data.promoNames || null; // 新格式：全部活動名稱 [[名稱, 間數]]
     var cats = data.categories || [];
     var types = data.types || [];
     var groups = [];
@@ -94,7 +95,9 @@
       '<div class="bdz-row"><input type="search" class="bdz-q" placeholder="搜尋酒店名稱、城市或活動，例如：住3付2、萬豪、曼谷">' +
       '<span>共 <span class="bdz-count"></span> 間酒店、<span class="bdz-pcount"></span> 個活動</span></div>' +
       '<div class="bdz-row bdz-cats"><button type="button" class="bdz-chip on" data-cat="">全部活動</button>' +
-      cats.map(function (c) { return '<button type="button" class="bdz-chip" data-cat="' + esc(c) + '">' + esc(c) + '</button>'; }).join('') + '</div>' +
+      (names
+        ? names.map(function (n) { return '<button type="button" class="bdz-chip" data-cat="' + esc(n[0]) + '">' + esc(n[0]) + ' (' + n[1] + ')</button>'; }).join('')
+        : cats.map(function (c) { return '<button type="button" class="bdz-chip" data-cat="' + esc(c) + '">' + esc(c) + '</button>'; }).join('')) + '</div>' +
       '<div class="bdz-row">' +
       (data.regions.length > 1 ? '<select class="bdz-region-s"><option value="">全部地區</option>' + data.regions.map(function (r) { return '<option>' + esc(r.label) + '</option>'; }).join('') + '</select>' : '') +
       '<select class="bdz-group-s"><option value="">全部集團</option>' + groups.map(function (g) { return '<option>' + esc(g) + '</option>'; }).join('') + '</select>' +
@@ -106,7 +109,7 @@
 
     var $ = function (sel) { return root.querySelector(sel); };
     function promoMatch(p) {
-      if (state.cat && (p.cats || []).indexOf(state.cat) < 0) return false;
+      if (state.cat && (names ? (p.grp || p.name) !== state.cat : (p.cats || []).indexOf(state.cat) < 0)) return false;
       if (state.type && p.type !== state.type) return false;
       return true;
     }
