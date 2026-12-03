@@ -154,9 +154,16 @@
       });
       if (h.benefit && !(state.cat || state.type)) {
         var b = h.benefit;
-        html += '<div class="bdz-promo"><div class="bdz-t">🎁 專案名稱：八大洲專享價</div>' +
-          '<div>⭐ 活動優惠：' + (b.minNights > 1 ? b.minNights + '晚起預訂' : '') + '【專享價】享受原有' + (b.extras.length ? '以及以下禮遇' : '禮遇') + '</div>' +
-          b.extras.map(function (x) { return '<div class="bdz-l">✅ ' + esc(x) + '</div>'; }).join('') + '</div>';
+        html += '<div class="bdz-promo"><div class="bdz-t">🎁 專案名稱：八大洲專享價</div>';
+        if (b.items) {
+          // 照八大洲標的禮遇逐項列出；標準以外的（例：100 美金）用粗體標成亮點
+          html += '<div>⭐ 活動優惠：' + (b.minNights > 1 ? b.minNights + '晚起預訂，' : '') + '預訂【專享價】可享以下禮遇</div>' +
+            b.items.map(function (x) { return '<div class="bdz-l">' + (x.std ? '✅ ' + esc(x.t) : '🌟 <b>' + esc(x.t) + '</b>') + '</div>'; }).join('');
+        } else {
+          html += '<div>⭐ 活動優惠：' + (b.minNights > 1 ? b.minNights + '晚起預訂' : '') + '【專享價】享受原有' + (b.extras.length ? '以及以下禮遇' : '禮遇') + '</div>' +
+            b.extras.map(function (x) { return '<div class="bdz-l">✅ ' + esc(x) + '</div>'; }).join('');
+        }
+        html += '</div>';
       }
       return html + '</div>';
     }
