@@ -125,41 +125,94 @@
   }
 
   // ---------- 全部清單與篩選 ----------
+  // 城市分區：日本看都道府縣（東京、京都、大阪…）；其他看城市（第一層是省／府／州等行政區就取第二層）
+  function areaOf(article, city) {
+    var t = String(city || '').trim().split(/\s+/).filter(Boolean);
+    if (!t.length) return '';
+    if (article === 'jp') return t[0].replace(/(都|府|縣|県)$/, '');
+    var a = t[1] && /(省|府|州|自治區|自治道|特區|道)$/.test(t[0]) ? t[1] : t[0];
+    return a.replace(/(市|地區|地区)$/, '');
+  }
+  // 城市排序（Eric 2026-12-04）：先首都、一級城市、大型旅遊城市，其餘再依酒店間數；「其他城市」最後
+  var CITY_ORDER = {
+    '日本': ['東京', '大阪', '京都', '北海道', '沖繩', '福岡', '神奈川', '愛知', '奈良', '兵庫', '廣島', '石川', '長崎', '靜岡', '長野', '宮城'],
+    '中國大陸': ['上海', '北京', '廣州', '深圳', '成都', '杭州', '重慶', '西安', '三亞', '廈門', '南京', '蘇州', '天津', '武漢', '長沙', '昆明', '麗江', '青島', '大連', '珠海'],
+    '泰國': ['曼谷', '普吉島', '清邁', '芭堤雅', '蘇梅島', '甲米', '華欣', '清萊'],
+    '越南': ['河內', '胡志明', '峴港', '會安', '芽莊', '富國島', '下龍'],
+    '印尼': ['雅加達', '巴厘島', '峇里島', '日惹', '龍目島'],
+    '馬來西亞': ['吉隆坡', '檳榔嶼', '檳城', '蘭卡威', '哥打京那巴魯', '沙巴', '馬六甲', '新山'],
+    '菲律賓': ['馬尼拉', '宿務', '長灘島', '巴拉望'],
+    '柬埔寨': ['金邊', '暹粒'],
+    '寮國': ['永珍', '琅勃拉邦'],
+    '韓國': ['首爾', '釜山', '濟州島', '濟州'],
+    '台灣': ['臺北', '台北', '新北', '臺中', '台中', '高雄', '臺南', '台南', '花蓮', '宜蘭'],
+    '新加坡': ['新加坡', '聖淘沙'],
+  };
+  var PAGE = 20; // 一次先畫 20 間，往下滑再接著畫，打開比較快
+
   function renderList(root, data) {
     injectCss();
-    var state = { q: '', cat: '', type: '', region: '', group: '', hot: false };
+    var blank = function () { return { q: '', cat: '', type: '', region: '', area: '', group: '', hot: false }; };
+    var state = blank();
+    var limit = PAGE;
     var names = data.promoNames || null; // 新格式：全部活動名稱 [[名稱, 間數]]
     var cats = data.categories || [];
     var types = data.types || [];
     var groups = [];
     data.regions.forEach(function (r) { r.groups.forEach(function (g) { if (groups.indexOf(g.name) < 0) groups.push(g.name); }); });
     var multi = data.regions.length > 1;
-    // 多國家文章（東南亞、台港澳韓）：最上面先選國家，預設只顯示第一個國家，避免整篇太長（Eric 2026-12-04）
-    if (multi) state.region = data.regions[0].label;
     var total = data.regions.reduce(function (n, r) { return n + r.groups.reduce(function (m, g) { return m + g.hotels.length; }, 0); }, 0);
-    function tabsHtml() {
-      return '<div class="bdz-tabs"><div class="bdz-tabs-title">🌏 選擇國家／地區（共 ' + total + ' 間酒店）</div><div class="bdz-tabs-list">' +
-        data.regions.map(function (r) {
-          var n = r.groups.reduce(function (m, g) { return m + g.hotels.length; }, 0);
-          return '<button type="button" class="bdz-tab" data-region="' + esc(r.label) + '">' + esc(r.label) + ' (' + n + ')</button>';
-        }).join('') + '<button type="button" class="bdz-tab" data-region="">全部 (' + total + ')</button></div>' +
-        '<div class="bdz-tab-hint">點國家只看該國；搜尋時會找全部國家</div></div>';
+    var OTHER_AREA = '其他城市';
+    // 分層（Eric 2026-12-04）：多國家文章先分國家；一個國家（或單一國家文章）超過 50 間，再分城市。
+    // 城市只有 1 間的併入「其他城市」，最多 20 個；50 間以下不再切
+    var CITY_MIN = 51;
+    var hn = function (r) { return r.groups.reduce(function (m, g) { return m + g.hotels.length; }, 0); };
+    var tabs = multi ? data.regions.map(function (r) { return [r.label, hn(r)]; }) : [];
+    var areas = {}; // 國家 → { tabs, key(h) }
+    data.regions.forEach(function (r) {
+      var n = hn(r);
+      if (n < CITY_MIN) return;
+      var ac = {};
+      r.groups.forEach(function (g) { g.hotels.forEach(function (h) { var a = areaOf(data.article, h.city); ac[a] = (ac[a] || 0) + 1; }); });
+      var pri = CITY_ORDER[r.label] || [];
+      var rank = function (a) { var i = pri.indexOf(a); return i < 0 ? 999 : i; };
+      var list = Object.keys(ac).filter(function (a) { return a && ac[a] >= 2; })
+        .sort(function (x, y) { return rank(x) - rank(y) || ac[y] - ac[x]; }).slice(0, 20); // 首都／一級城市／旅遊城市在前，其餘依間數
+      var keep = {}; list.forEach(function (a) { keep[a] = 1; });
+      var at = list.map(function (a) { return [a, ac[a]]; });
+      var rest = n - at.reduce(function (m, t) { return m + t[1]; }, 0);
+      if (rest) at.push([OTHER_AREA, rest]);
+      if (at.length > 1) areas[r.label] = { tabs: at, key: function (h) { var a = areaOf(data.article, h.city); return keep[a] ? a : OTHER_AREA; } };
+    });
+    var curRegion = function () { return multi ? state.region : data.regions[0].label; };
+    // 預設「全部」，但依分頁順序排（台港澳韓先台灣、東南亞先泰國曼谷、日本先東京、大中華先上海），一次 20 間往下滑接著顯示（Eric 2026-12-04）
+    function pickRegion(label) { state.region = multi ? label : ''; state.area = ''; }
+    function bar(title, list, all, kind) {
+      return '<div class="bdz-tabs-title">' + title + '</div><div class="bdz-tabs-list">' +
+        list.map(function (t) { return '<button type="button" class="bdz-tab" data-kind="' + kind + '" data-tab="' + esc(t[0]) + '">' + esc(t[0]) + ' (' + t[1] + ')</button>'; }).join('') +
+        '<button type="button" class="bdz-tab" data-kind="' + kind + '" data-tab="">全部 (' + all + ')</button></div>';
     }
-    // 依酒店集團快速跳轉：短名（萬豪、洲際…）＋間數，多到少，「其他」放最後。
-    // 只有一個地區 → 放在篩選上方；多個地區（台港澳韓、東南亞）→ 每個地區標題下各放一個，只列該地區的集團
+    function tabsHtml() {
+      var ar = state.region || !multi ? areas[curRegion()] : null;
+      if (!multi && !ar) return '';
+      var h = '<div class="bdz-tabs">';
+      if (multi) h += bar('🌏 選擇國家／地區（共 ' + total + ' 間酒店）', tabs, total, 'region');
+      if (ar) h += '<div style="height:10px"></div>' + bar('🏙️ ' + (multi ? esc(curRegion()) + '・' : '') + '選擇城市（共 ' + hn(data.regions.filter(function (r) { return r.label === curRegion(); })[0]) + ' 間）', ar.tabs, hn(data.regions.filter(function (r) { return r.label === curRegion(); })[0]), 'area');
+      return h + '<div class="bdz-tab-hint">點選只看那裡；搜尋時會找全部</div></div>';
+    }
+    // 依酒店集團快速跳轉：短名（萬豪、洲際…）＋間數，多到少，「其他」放最後；跟著目前的國家／城市
     var shortName = function (g) { return g.replace(/\s*酒店集團$/, '') || g; };
-    function jumpBox(r) {
-      var gs = r.groups.map(function (g) { return [g.name, g.hotels.length]; })
-        .sort(function (x, y) { return (x[0] === '其他酒店集團') - (y[0] === '其他酒店集團') || y[1] - x[1]; });
+    function jumpBox(label, gs) {
+      gs = gs.slice().sort(function (x, y) { return (x[0] === '其他酒店集團') - (y[0] === '其他酒店集團') || y[1] - x[1]; });
       if (gs.length < 2) return '';
-      return '<div class="bdz-jump" style="' + ST.jumpBox + '"><div class="bdz-jump-title" style="' + ST.jumpTitle + '">🧭 ' + (multi ? esc(r.label) + '・' : '') + '依酒店集團快速跳轉</div><div class="bdz-jump-list">' +
-        gs.map(function (g) { return '<button type="button" class="bdz-jump-btn" data-jump="' + esc(g[0]) + '" data-jump-r="' + esc(r.label) + '" style="' + ST.jumpBtn + '">' + esc(shortName(g[0])) + ' (' + g[1] + ')</button>'; }).join('') + '</div></div>';
+      return '<div class="bdz-jump" style="' + ST.jumpBox + '"><div class="bdz-jump-title" style="' + ST.jumpTitle + '">🧭 ' + (label ? esc(label) + '・' : '') + '依酒店集團快速跳轉</div><div class="bdz-jump-list">' +
+        gs.map(function (g) { return '<button type="button" class="bdz-jump-btn" data-jump="' + esc(g[0]) + '" data-jump-r="' + esc(g[2]) + '" style="' + ST.jumpBtn + '">' + esc(shortName(g[0])) + ' (' + g[1] + ')</button>'; }).join('') + '</div></div>';
     }
 
-    root.innerHTML = '<div class="bdz">' +
-      (multi ? tabsHtml() : jumpBox(data.regions[0])) +
+    root.innerHTML = '<div class="bdz"><div class="bdz-tabbox"></div>' +
+      '<div class="bdz-jumptop"></div>' +
       '<div class="bdz-filter">' +
-      '<div class="bdz-row"><input type="search" class="bdz-q" placeholder="搜尋酒店名稱、城市或活動，例如：住3付2、萬豪、曼谷">' +
+      '<div class="bdz-row"><input type="search" class="bdz-q" placeholder="搜尋酒店名稱、城市或活動，例如：住3付2、萬豪、' + (data.article === 'jp' ? '京都' : data.article === 'gcg' ? '上海' : '曼谷') + '">' +
       '<span>共 <span class="bdz-count"></span> 間酒店、<span class="bdz-pcount"></span> 個活動</span></div>' +
       '<div class="bdz-row bdz-cats"><button type="button" class="bdz-chip on" data-cat="">全部活動</button>' +
       (names
@@ -170,7 +223,7 @@
       '<select class="bdz-type-s"><option value="">全部預訂方式</option>' + types.map(function (t) { return '<option>' + esc(t) + '</option>'; }).join('') + '</select>' +
       '<label><input type="checkbox" class="bdz-hot-c"> 只看熱門</label></div>' +
       '<div class="bdz-nav"></div></div>' +
-      '<div class="bdz-body"></div>' +
+      '<div class="bdz-body"></div><div class="bdz-more"></div>' +
       '<p class="bdz-note">資料更新：' + esc(fmtDate(data.publishedAt)) + '。每間酒店的優惠內容各不相同，請於預訂前查看詳情，並以酒店確認為準。</p></div>';
 
     var $ = function (sel) { return root.querySelector(sel); };
@@ -184,44 +237,64 @@
     }
     function draw() {
       var q = state.q.toLowerCase().replace(/臺/g, '台');
-      var out = [], nav = [], nHotels = 0, nPromos = 0, chipN = {};
+      var out = [], nHotels = 0, nPromos = 0, chipN = {}, shown = 0, jumpTop = [];
       data.regions.forEach(function (r, ri) {
-        if (state.region && !q && r.label !== state.region) return; // 搜尋時找全部國家
-        var rHtml = [];
-        r.groups.forEach(function (g) {
-          if (state.group && g.name !== state.group) return;
-          var gHtml = [];
-          g.hotels.forEach(function (h) {
-            if (state.hot && !h.hot) return;
-            if (q && hotelText(h).indexOf(q) < 0 && g.name.toLowerCase().indexOf(q) < 0) return;
-            // 活動按鈕的間數跟著目前的國家／搜尋走（不看已選的活動）
-            var seenCat = {};
-            h.promos.forEach(function (p) { if (state.type && p.type !== state.type) return; var k = names ? (p.grp || p.name) : null; if (k && !seenCat[k]) { seenCat[k] = 1; chipN[k] = (chipN[k] || 0) + 1; } });
-            var ps = h.promos.filter(promoMatch);
-            var filtering = state.cat || state.type;
-            if (filtering && !ps.length) return;
-            nHotels++; nPromos += ps.length;
-            gHtml.push(hotelHtml(h, ps));
+        if (state.region && !q && r.label !== state.region) return; // 搜尋時找全部
+        var ar = areas[r.label];
+        // 這個國家要分城市 → 依城市順序一段一段排；選了城市就只排那一段
+        var alist = !ar ? [null] : (state.area && !q && (!multi || state.region === r.label) ? [state.area] : ar.tabs.map(function (t) { return t[0]; }));
+        var rOut = [];
+        alist.forEach(function (area, ai) {
+          var key = r.label + (area ? '・' + area : '');
+          var sHtml = [], sJump = [];
+          r.groups.forEach(function (g) {
+            if (state.group && g.name !== state.group) return;
+            var gHtml = [], gN = 0;
+            g.hotels.forEach(function (h) {
+              if (area && ar.key(h) !== area) return;
+              if (state.hot && !h.hot) return;
+              if (q && hotelText(h).indexOf(q) < 0 && g.name.toLowerCase().indexOf(q) < 0) return;
+              // 活動按鈕的間數跟著目前的國家／城市／搜尋走（不看已選的活動）
+              var seenCat = {};
+              h.promos.forEach(function (p) { if (state.type && p.type !== state.type) return; var k = names ? (p.grp || p.name) : null; if (k && !seenCat[k]) { seenCat[k] = 1; chipN[k] = (chipN[k] || 0) + 1; } });
+              var ps = h.promos.filter(promoMatch);
+              if ((state.cat || state.type) && !ps.length) return;
+              nHotels++; nPromos += ps.length; gN++;
+              if (shown < limit) { gHtml.push(hotelHtml(h, ps)); shown++; }
+            });
+            if (gN) sJump.push([g.name, gN, key]);
+            if (gHtml.length) sHtml.push('<div class="bdz-group-section" data-bdz-group="' + esc(g.name) + '" data-bdz-region="' + esc(key) + '"><h2 class="bdz-group-title" style="' + ST.group + '">🏨 ' + esc(g.name) + '</h2>' + gHtml.join('') + '</div>');
           });
-          if (gHtml.length) rHtml.push('<div class="bdz-group-section" data-bdz-group="' + esc(g.name) + '" data-bdz-region="' + esc(r.label) + '"><h2 class="bdz-group-title" style="' + ST.group + '">🏨 ' + esc(g.name) + '</h2>' + gHtml.join('') + '</div>');
+          if (!multi && !ar) jumpTop = sJump;
+          if (!sHtml.length) return;
+          var title = area ? (multi ? r.label + '・' + area : area) : r.label;
+          var showHead = multi || area;
+          rOut.push((showHead ? '<div class="bdz-region" id="bdz-' + data.article + '-r' + ri + '-a' + ai + '">📍 ' + esc(title) + '</div>' : '') +
+            (multi || area ? jumpBox(title, sJump) : '') + sHtml.join(''));
         });
-        if (rHtml.length) {
-          var id = 'bdz-' + data.article + '-r' + ri;
-          nav.push('<a href="#' + id + '">📍 ' + esc(r.label) + '</a>');
-          out.push('<div class="bdz-region" id="' + id + '">📍 ' + esc(r.label) + '</div>' + (multi ? jumpBox(r) : '') + rHtml.join(''));
-        }
+        out.push(rOut.join(''));
       });
-      root.querySelectorAll('.bdz-tab').forEach(function (x) { x.classList.toggle('on', !q && x.getAttribute('data-region') === state.region); });
+      $('.bdz-tabbox').innerHTML = tabsHtml();
+      root.querySelectorAll('.bdz-tab').forEach(function (x) { x.classList.toggle('on', !q && x.getAttribute('data-tab') === (x.getAttribute('data-kind') === 'region' ? state.region : state.area)); });
       if (names) root.querySelectorAll('.bdz-chip[data-cat]').forEach(function (x) {
         var k = x.getAttribute('data-cat'); if (!k) return;
         x.textContent = k + ' (' + (chipN[k] || 0) + ')';
         x.style.display = chipN[k] || state.cat === k ? '' : 'none';
       });
+      $('.bdz-jumptop').innerHTML = jumpTop.length ? jumpBox('', jumpTop) : '';
       $('.bdz-count').textContent = nHotels;
       $('.bdz-pcount').textContent = nPromos;
-      $('.bdz-nav').innerHTML = nav.length > 1 ? nav.join('') : '';
-      $('.bdz-body').innerHTML = out.length ? out.join('') : '<div class="bdz-empty">沒有符合條件的酒店，請換個條件試試。</div>';
+      $('.bdz-body').innerHTML = out.join('') ? out.join('') : '<div class="bdz-empty">沒有符合條件的酒店，請換個條件試試。</div>';
+      var left = nHotels - shown;
+      $('.bdz-more').innerHTML = left > 0 ? '<button type="button" class="bdz-chip bdz-more-btn" style="display:block;margin:8px auto 24px;padding:8px 20px">再顯示 ' + Math.min(PAGE, left) + ' 間（還有 ' + left + ' 間）</button>' : '';
+      if (left > 0 && observer) observer.observe($('.bdz-more-btn'));
     }
+    // 往下滑到底自動接著畫；不支援的瀏覽器就按「再顯示」
+    var observer = window.IntersectionObserver ? new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) { observer.unobserve(e.target); more(); } });
+    }, { rootMargin: '600px 0px' }) : null;
+    function more() { var y = window.scrollY; limit += PAGE; draw(); window.scrollTo(0, y); }
+    function reset() { limit = PAGE; draw(); }
     // 排版規格（Eric 2026-12-03）：集團大標題、酒店卡片、一般方案黑邊框、專享價金邊框、標籤顏色、折扣與金額高亮
     function hotelHtml(h, ps) {
       var hot = h.hot ? '<span class="bdz-hot-badge" style="' + ST.hot + '">🔥 熱門' + (h.hot <= 3 ? ' NO.' + h.hot : '') + '</span>' : '';
@@ -243,44 +316,47 @@
       }
       return html + '</div>';
     }
-    // 跳轉按鈕會跟著清單重畫，所以掛在外層
+    // 按鈕會跟著清單重畫，所以掛在外層
     root.addEventListener('click', function (ev) {
+      var mb = ev.target.closest && ev.target.closest('.bdz-more-btn');
+      if (mb) { more(); return; }
       var b = ev.target.closest && ev.target.closest('.bdz-jump-btn');
       if (!b) return;
-      (function () {
-        var g = b.getAttribute('data-jump'), rl = b.getAttribute('data-jump-r');
-        var find = function () { return [].filter.call(root.querySelectorAll('.bdz-group-section'), function (x) { return x.getAttribute('data-bdz-group') === g && x.getAttribute('data-bdz-region') === rl; })[0]; };
-        var el = find();
-        if (!el) { // 被篩選條件藏起來了 → 清掉篩選再跳
-          state = { q: '', cat: '', type: '', region: rl, group: '', hot: false }; // 留在按鈕所屬的國家
-          root.querySelectorAll('.bdz-filter input[type=search]').forEach(function (x) { x.value = ''; });
-          root.querySelectorAll('.bdz-filter select').forEach(function (x) { x.value = ''; });
-          root.querySelectorAll('.bdz-filter input[type=checkbox]').forEach(function (x) { x.checked = false; });
-          root.querySelectorAll('.bdz-chip').forEach(function (x) { x.classList.toggle('on', !x.getAttribute('data-cat')); });
-          draw(); el = find();
-        }
-        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      })();
+      var g = b.getAttribute('data-jump'), rl = b.getAttribute('data-jump-r');
+      var find = function () { return [].filter.call(root.querySelectorAll('.bdz-group-section'), function (x) { return x.getAttribute('data-bdz-group') === g && x.getAttribute('data-bdz-region') === rl; })[0]; };
+      limit = Infinity; draw(); // 跳轉前先把目前範圍全部畫出來
+      var el = find();
+      if (!el) { // 被篩選條件藏起來了 → 清掉篩選（留在同一個國家／城市）再跳
+        var keepTab = { region: state.region, area: state.area };
+        state = blank(); state.region = keepTab.region; state.area = keepTab.area;
+        root.querySelectorAll('.bdz-filter input[type=search]').forEach(function (x) { x.value = ''; });
+        root.querySelectorAll('.bdz-filter select').forEach(function (x) { x.value = ''; });
+        root.querySelectorAll('.bdz-filter input[type=checkbox]').forEach(function (x) { x.checked = false; });
+        root.querySelectorAll('.bdz-chip[data-cat]').forEach(function (x) { x.classList.toggle('on', !x.getAttribute('data-cat')); });
+        draw(); el = find();
+      }
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
-    $('.bdz-q').addEventListener('input', function (e) { state.q = e.target.value.trim(); draw(); });
-    root.querySelectorAll('.bdz-chip').forEach(function (b) {
+    $('.bdz-q').addEventListener('input', function (e) { state.q = e.target.value.trim(); reset(); });
+    root.querySelectorAll('.bdz-chip[data-cat]').forEach(function (b) {
       b.addEventListener('click', function () {
         state.cat = b.getAttribute('data-cat');
-        root.querySelectorAll('.bdz-chip').forEach(function (x) { x.classList.toggle('on', x === b); });
-        draw();
+        root.querySelectorAll('.bdz-chip[data-cat]').forEach(function (x) { x.classList.toggle('on', x === b); });
+        reset();
       });
     });
-    root.querySelectorAll('.bdz-tab').forEach(function (b) {
-      b.addEventListener('click', function () {
-        state.region = b.getAttribute('data-region');
-        if (state.q) { state.q = ''; $('.bdz-q').value = ''; }
-        draw();
-        var t = $('.bdz-tabs'); if (t && t.getBoundingClientRect().top < 0) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      });
+    // 分頁按鈕每次重畫，點擊掛在外層
+    root.addEventListener('click', function (ev) {
+      var b = ev.target.closest && ev.target.closest('.bdz-tab');
+      if (!b) return;
+      if (b.getAttribute('data-kind') === 'region') pickRegion(b.getAttribute('data-tab')); else state.area = b.getAttribute('data-tab');
+      if (state.q) { state.q = ''; $('.bdz-q').value = ''; }
+      reset();
+      var t = $('.bdz-tabs'); if (t && t.getBoundingClientRect().top < 0) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
-    $('.bdz-group-s').addEventListener('change', function (e) { state.group = e.target.value; draw(); });
-    $('.bdz-type-s').addEventListener('change', function (e) { state.type = e.target.value; draw(); });
-    $('.bdz-hot-c').addEventListener('change', function (e) { state.hot = e.target.checked; draw(); });
+    $('.bdz-group-s').addEventListener('change', function (e) { state.group = e.target.value; reset(); });
+    $('.bdz-type-s').addEventListener('change', function (e) { state.type = e.target.value; reset(); });
+    $('.bdz-hot-c').addEventListener('change', function (e) { state.hot = e.target.checked; reset(); });
     draw();
   }
 
