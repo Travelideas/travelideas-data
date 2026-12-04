@@ -125,13 +125,29 @@
   }
 
   // ---------- 全部清單與篩選 ----------
-  // 城市分區（單一國家文章用）：日本看都道府縣（東京、京都、大阪…），大中華看城市（上海、北京、三亞…）
+  // 城市分區：日本看都道府縣（東京、京都、大阪…）；其他看城市（第一層是省／府／州等行政區就取第二層）
   function areaOf(article, city) {
     var t = String(city || '').trim().split(/\s+/).filter(Boolean);
     if (!t.length) return '';
     if (article === 'jp') return t[0].replace(/(都|府|縣|県)$/, '');
-    return (t[1] || t[0]).replace(/(市|地區|地区)$/, '');
+    var a = t[1] && /(省|府|州|自治區|自治道|特區|道)$/.test(t[0]) ? t[1] : t[0];
+    return a.replace(/(市|地區|地区)$/, '');
   }
+  // 城市排序（Eric 2026-12-04）：先首都、一級城市、大型旅遊城市，其餘再依酒店間數；「其他城市」最後
+  var CITY_ORDER = {
+    '日本': ['東京', '大阪', '京都', '北海道', '沖繩', '福岡', '神奈川', '愛知', '奈良', '兵庫', '廣島', '石川', '長崎', '靜岡', '長野', '宮城'],
+    '中國大陸': ['上海', '北京', '廣州', '深圳', '成都', '杭州', '重慶', '西安', '三亞', '廈門', '南京', '蘇州', '天津', '武漢', '長沙', '昆明', '麗江', '青島', '大連', '珠海'],
+    '泰國': ['曼谷', '普吉島', '清邁', '芭堤雅', '蘇梅島', '甲米', '華欣', '清萊'],
+    '越南': ['河內', '胡志明', '峴港', '會安', '芽莊', '富國島', '下龍'],
+    '印尼': ['雅加達', '巴厘島', '峇里島', '日惹', '龍目島'],
+    '馬來西亞': ['吉隆坡', '檳榔嶼', '檳城', '蘭卡威', '哥打京那巴魯', '沙巴', '馬六甲', '新山'],
+    '菲律賓': ['馬尼拉', '宿務', '長灘島', '巴拉望'],
+    '柬埔寨': ['金邊', '暹粒'],
+    '寮國': ['永珍', '琅勃拉邦'],
+    '韓國': ['首爾', '釜山', '濟州島', '濟州'],
+    '台灣': ['臺北', '台北', '新北', '臺中', '台中', '高雄', '臺南', '台南', '花蓮', '宜蘭'],
+    '新加坡': ['新加坡', '聖淘沙'],
+  };
   var PAGE = 20; // 一次先畫 20 間，往下滑再接著畫，打開比較快
 
   function renderList(root, data) {
@@ -158,7 +174,10 @@
       if (n < CITY_MIN) return;
       var ac = {};
       r.groups.forEach(function (g) { g.hotels.forEach(function (h) { var a = areaOf(data.article, h.city); ac[a] = (ac[a] || 0) + 1; }); });
-      var list = Object.keys(ac).filter(function (a) { return a && ac[a] >= 2; }).sort(function (x, y) { return ac[y] - ac[x]; }).slice(0, 20);
+      var pri = CITY_ORDER[r.label] || [];
+      var rank = function (a) { var i = pri.indexOf(a); return i < 0 ? 999 : i; };
+      var list = Object.keys(ac).filter(function (a) { return a && ac[a] >= 2; })
+        .sort(function (x, y) { return rank(x) - rank(y) || ac[y] - ac[x]; }).slice(0, 20); // 首都／一級城市／旅遊城市在前，其餘依間數
       var keep = {}; list.forEach(function (a) { keep[a] = 1; });
       var at = list.map(function (a) { return [a, ac[a]]; });
       var rest = n - at.reduce(function (m, t) { return m + t[1]; }, 0);
