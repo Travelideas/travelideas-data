@@ -166,12 +166,8 @@
       if (at.length > 1) areas[r.label] = { tabs: at, key: function (h) { var a = areaOf(data.article, h.city); return keep[a] ? a : OTHER_AREA; } };
     });
     var curRegion = function () { return multi ? state.region : data.regions[0].label; };
-    function pickRegion(label) {
-      state.region = multi ? label : '';
-      var ar = areas[curRegion()];
-      state.area = ar ? ar.tabs[0][0] : '';
-    }
-    pickRegion(multi ? tabs[0][0] : '');
+    // 預設「全部」，但依分頁順序排（台港澳韓先台灣、東南亞先泰國曼谷、日本先東京、大中華先上海），一次 20 間往下滑接著顯示（Eric 2026-12-04）
+    function pickRegion(label) { state.region = multi ? label : ''; state.area = ''; }
     function bar(title, list, all, kind) {
       return '<div class="bdz-tabs-title">' + title + '</div><div class="bdz-tabs-list">' +
         list.map(function (t) { return '<button type="button" class="bdz-tab" data-kind="' + kind + '" data-tab="' + esc(t[0]) + '">' + esc(t[0]) + ' (' + t[1] + ')</button>'; }).join('') +
@@ -222,35 +218,42 @@
     }
     function draw() {
       var q = state.q.toLowerCase().replace(/臺/g, '台');
-      var out = [], nav = [], nHotels = 0, nPromos = 0, chipN = {}, shown = 0, jumpTop = [];
+      var out = [], nHotels = 0, nPromos = 0, chipN = {}, shown = 0, jumpTop = [];
       data.regions.forEach(function (r, ri) {
         if (state.region && !q && r.label !== state.region) return; // 搜尋時找全部
-        var rHtml = [], rJump = [];
-        r.groups.forEach(function (g) {
-          if (state.group && g.name !== state.group) return;
-          var gHtml = [], gN = 0;
-          g.hotels.forEach(function (h) {
-            if (state.area && !q && areas[r.label] && areas[r.label].key(h) !== state.area) return;
-            if (state.hot && !h.hot) return;
-            if (q && hotelText(h).indexOf(q) < 0 && g.name.toLowerCase().indexOf(q) < 0) return;
-            // 活動按鈕的間數跟著目前的國家／城市／搜尋走（不看已選的活動）
-            var seenCat = {};
-            h.promos.forEach(function (p) { if (state.type && p.type !== state.type) return; var k = names ? (p.grp || p.name) : null; if (k && !seenCat[k]) { seenCat[k] = 1; chipN[k] = (chipN[k] || 0) + 1; } });
-            var ps = h.promos.filter(promoMatch);
-            if ((state.cat || state.type) && !ps.length) return;
-            nHotels++; nPromos += ps.length; gN++;
-            if (shown < limit) { gHtml.push(hotelHtml(h, ps)); shown++; }
+        var ar = areas[r.label];
+        // 這個國家要分城市 → 依城市順序一段一段排；選了城市就只排那一段
+        var alist = !ar ? [null] : (state.area && !q && (!multi || state.region === r.label) ? [state.area] : ar.tabs.map(function (t) { return t[0]; }));
+        var rOut = [];
+        alist.forEach(function (area, ai) {
+          var key = r.label + (area ? '・' + area : '');
+          var sHtml = [], sJump = [];
+          r.groups.forEach(function (g) {
+            if (state.group && g.name !== state.group) return;
+            var gHtml = [], gN = 0;
+            g.hotels.forEach(function (h) {
+              if (area && ar.key(h) !== area) return;
+              if (state.hot && !h.hot) return;
+              if (q && hotelText(h).indexOf(q) < 0 && g.name.toLowerCase().indexOf(q) < 0) return;
+              // 活動按鈕的間數跟著目前的國家／城市／搜尋走（不看已選的活動）
+              var seenCat = {};
+              h.promos.forEach(function (p) { if (state.type && p.type !== state.type) return; var k = names ? (p.grp || p.name) : null; if (k && !seenCat[k]) { seenCat[k] = 1; chipN[k] = (chipN[k] || 0) + 1; } });
+              var ps = h.promos.filter(promoMatch);
+              if ((state.cat || state.type) && !ps.length) return;
+              nHotels++; nPromos += ps.length; gN++;
+              if (shown < limit) { gHtml.push(hotelHtml(h, ps)); shown++; }
+            });
+            if (gN) sJump.push([g.name, gN, key]);
+            if (gHtml.length) sHtml.push('<div class="bdz-group-section" data-bdz-group="' + esc(g.name) + '" data-bdz-region="' + esc(key) + '"><h2 class="bdz-group-title" style="' + ST.group + '">🏨 ' + esc(g.name) + '</h2>' + gHtml.join('') + '</div>');
           });
-          if (gN) rJump.push([g.name, gN, r.label]);
-          if (gHtml.length) rHtml.push('<div class="bdz-group-section" data-bdz-group="' + esc(g.name) + '" data-bdz-region="' + esc(r.label) + '"><h2 class="bdz-group-title" style="' + ST.group + '">🏨 ' + esc(g.name) + '</h2>' + gHtml.join('') + '</div>');
+          if (!multi && !ar) jumpTop = sJump;
+          if (!sHtml.length) return;
+          var title = area ? (multi ? r.label + '・' + area : area) : r.label;
+          var showHead = multi || area;
+          rOut.push((showHead ? '<div class="bdz-region" id="bdz-' + data.article + '-r' + ri + '-a' + ai + '">📍 ' + esc(title) + '</div>' : '') +
+            (multi || area ? jumpBox(title, sJump) : '') + sHtml.join(''));
         });
-        if (!multi) jumpTop = rJump;
-        var aLabel = state.area && !q ? '・' + state.area : '';
-        if (rHtml.length) {
-          var id = 'bdz-' + data.article + '-r' + ri;
-          nav.push('<a href="#' + id + '">📍 ' + esc(r.label) + '</a>');
-          out.push('<div class="bdz-region" id="' + id + '">📍 ' + esc(r.label + aLabel) + '</div>' + (multi ? jumpBox(r.label + aLabel, rJump) : '') + rHtml.join(''));
-        }
+        out.push(rOut.join(''));
       });
       $('.bdz-tabbox').innerHTML = tabsHtml();
       root.querySelectorAll('.bdz-tab').forEach(function (x) { x.classList.toggle('on', !q && x.getAttribute('data-tab') === (x.getAttribute('data-kind') === 'region' ? state.region : state.area)); });
@@ -259,11 +262,10 @@
         x.textContent = k + ' (' + (chipN[k] || 0) + ')';
         x.style.display = chipN[k] || state.cat === k ? '' : 'none';
       });
-      $('.bdz-jumptop').innerHTML = multi ? '' : jumpBox(state.area && !q ? state.area : '', jumpTop);
+      $('.bdz-jumptop').innerHTML = jumpTop.length ? jumpBox('', jumpTop) : '';
       $('.bdz-count').textContent = nHotels;
       $('.bdz-pcount').textContent = nPromos;
-      $('.bdz-nav').innerHTML = '';
-      $('.bdz-body').innerHTML = out.length ? out.join('') : '<div class="bdz-empty">沒有符合條件的酒店，請換個條件試試。</div>';
+      $('.bdz-body').innerHTML = out.join('') ? out.join('') : '<div class="bdz-empty">沒有符合條件的酒店，請換個條件試試。</div>';
       var left = nHotels - shown;
       $('.bdz-more').innerHTML = left > 0 ? '<button type="button" class="bdz-chip bdz-more-btn" style="display:block;margin:8px auto 24px;padding:8px 20px">再顯示 ' + Math.min(PAGE, left) + ' 間（還有 ' + left + ' 間）</button>' : '';
       if (left > 0 && observer) observer.observe($('.bdz-more-btn'));
