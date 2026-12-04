@@ -58,6 +58,25 @@
     '.bdz-promo-line{white-space:pre-line}',
     '.bdz-empty{color:#78716c;padding:20px;text-align:center}',
     '.bdz-note{color:#78716c;font-size:13px}',
+    '.bdz-cta{text-align:center;margin:18px 0 26px}',
+    '.bdz .bdz-cta-btn{display:inline-block;width:100%;max-width:520px;background:linear-gradient(90deg,#C59B27,#E8C766);color:#1A1A1A!important;font-weight:800;font-size:18px;padding:14px 18px;border-radius:999px;text-decoration:none!important;box-shadow:0 3px 10px rgba(0,0,0,.18)}',
+    '.bdz .bdz-cta-btn span{font-weight:600;font-size:14px}',
+    '.bdz-more-links{background:#F8F6F1;border:1px solid #E7E2D8;border-radius:14px;padding:14px 16px;margin:18px 0}',
+    '.bdz-more-links-title{font-weight:800;font-size:17px;margin-bottom:6px}',
+    '.bdz .bdz-more-links a{display:block;padding:6px 0;color:#1A1A1A;font-weight:600;text-decoration:underline}',
+    '.bdz-end-pad{height:70px}',
+    '#bdz-float{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;pointer-events:none;opacity:0;transform:translateY(20px);transition:opacity .25s,transform .25s}',
+    '#bdz-float.show{opacity:1;transform:none}',
+    '#bdz-float.show a{pointer-events:auto}',
+    '#bdz-float .bdz-fab{position:absolute;right:16px;bottom:66px;width:60px;height:60px;border-radius:50%;background:#1A1A1A;border:2px solid #C59B27;color:#FDE68A!important;text-decoration:none!important;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.3);animation:bdzPulse 2.4s ease-in-out infinite}',
+    '#bdz-float .bdz-fab b{font-size:24px;line-height:1}',
+    '#bdz-float .bdz-fab span{font-size:10px;line-height:1.2;margin-top:2px}',
+    '@keyframes bdzPulse{0%,100%{box-shadow:0 4px 14px rgba(0,0,0,.3),0 0 0 0 rgba(197,155,39,.5)}50%{box-shadow:0 4px 14px rgba(0,0,0,.3),0 0 0 10px rgba(197,155,39,0)}}',
+    '@media (prefers-reduced-motion:reduce){#bdz-float .bdz-fab{animation:none}}',
+    '#bdz-float .bdz-dock{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;gap:6px;background:rgba(26,26,26,.92);padding:6px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25);max-width:calc(100% - 20px)}',
+    '#bdz-float .bdz-dock a{font-family:inherit;font-size:14px;font-weight:700;color:#FDE68A!important;text-decoration:none!important;padding:7px 14px;border-radius:999px;white-space:nowrap}',
+    '#bdz-float .bdz-dock a.on{background:#C59B27;color:#1A1A1A!important}',
+    '@media (max-width:420px){#bdz-float .bdz-dock a{font-size:13px;padding:6px 10px}#bdz-float .bdz-fab{right:10px;width:54px;height:54px}}',
   ].join('');
 
   function injectCss() {
@@ -148,6 +167,35 @@
     '台灣': ['臺北', '台北', '新北', '臺中', '台中', '高雄', '臺南', '台南', '花蓮', '宜蘭'],
     '新加坡': ['新加坡', '聖淘沙'],
   };
+  // 行動呼籲與四篇互連（Eric 2026-12-04）
+  var BDZ_APP = 'https://travelideas.us/badazhou2026';
+  var ARTICLES = [
+    ['jp', '日本韓國', '日本、韓國酒店優惠', 'https://travelideas.us/b-jp-kr'],
+    ['sea', '東南亞', '東南亞酒店優惠', 'https://travelideas.us/b-sea'],
+    ['gcg', '大中華', '大中華酒店優惠', 'https://travelideas.us/b-gc'],
+    ['tw', '台灣', '台灣酒店優惠', 'https://travelideas.us/b-tw'],
+  ];
+  var CTA_EVERY = 20; // 每 20 間酒店插一個「前往八大洲小程序」
+  function ctaHtml() {
+    return '<div class="bdz-cta"><a class="bdz-cta-btn" href="' + BDZ_APP + '" target="_blank" rel="noopener">👉 前往八大洲小程序<span>（跳轉微信小程序）</span></a></div>';
+  }
+  function linksHtml(article) {
+    return '<nav class="bdz-more-links" aria-label="其他地區酒店優惠"><div class="bdz-more-links-title">🎡 其他地區酒店優惠</div>' +
+      ARTICLES.filter(function (a) { return a[0] !== article; }).map(function (a) { return '<a href="' + a[3] + '">【' + esc(a[2]) + '】訂房神器八大洲優惠活動整理</a>'; }).join('') + '</nav>';
+  }
+  // 浮動按鈕：右下角「八」圓圈＋最下面四篇切換；只在優惠清單出現在畫面上時顯示
+  function floatingUi(root, article) {
+    if (document.getElementById('bdz-float')) return;
+    var f = document.createElement('div');
+    f.id = 'bdz-float';
+    f.innerHTML = '<a class="bdz-fab" href="' + BDZ_APP + '" target="_blank" rel="noopener" aria-label="前往八大洲小程序"><b>八</b><span>小程序</span></a>' +
+      '<nav class="bdz-dock" aria-label="切換地區">' + ARTICLES.map(function (a) {
+        return '<a href="' + a[3] + '"' + (a[0] === article ? ' class="on" aria-current="page"' : '') + '>' + esc(a[1]) + '</a>';
+      }).join('') + '</nav>';
+    document.body.appendChild(f);
+    if (!window.IntersectionObserver) { f.classList.add('show'); return; }
+    new IntersectionObserver(function (es) { es.forEach(function (e) { f.classList.toggle('show', e.isIntersecting); }); }).observe(root);
+  }
   var PAGE = 20; // 一次先畫 20 間，往下滑再接著畫，打開比較快
 
   function renderList(root, data) {
@@ -223,8 +271,9 @@
       '<select class="bdz-type-s"><option value="">全部預訂方式</option>' + types.map(function (t) { return '<option>' + esc(t) + '</option>'; }).join('') + '</select>' +
       '<label><input type="checkbox" class="bdz-hot-c"> 只看熱門</label></div>' +
       '<div class="bdz-nav"></div></div>' +
-      '<div class="bdz-body"></div><div class="bdz-more"></div>' +
-      '<p class="bdz-note">資料更新：' + esc(fmtDate(data.publishedAt)) + '。每間酒店的優惠內容各不相同，請於預訂前查看詳情，並以酒店確認為準。</p></div>';
+      '<div class="bdz-body"></div><div class="bdz-more"></div>' + ctaHtml() + linksHtml(data.article) +
+      '<p class="bdz-note">資料更新：' + esc(fmtDate(data.publishedAt)) + '。每間酒店的優惠內容各不相同，請於預訂前查看詳情，並以酒店確認為準。</p><div class="bdz-end-pad"></div></div>';
+    floatingUi(root, data.article);
 
     var $ = function (sel) { return root.querySelector(sel); };
     function promoMatch(p) {
@@ -260,7 +309,7 @@
               var ps = h.promos.filter(promoMatch);
               if ((state.cat || state.type) && !ps.length) return;
               nHotels++; nPromos += ps.length; gN++;
-              if (shown < limit) { gHtml.push(hotelHtml(h, ps)); shown++; }
+              if (shown < limit) { gHtml.push(hotelHtml(h, ps)); shown++; if (shown % CTA_EVERY === 0 && shown < limit) gHtml.push(ctaHtml()); }
             });
             if (gN) sJump.push([g.name, gN, key]);
             if (gHtml.length) sHtml.push('<div class="bdz-group-section" data-bdz-group="' + esc(g.name) + '" data-bdz-region="' + esc(key) + '"><h2 class="bdz-group-title" style="' + ST.group + '">🏨 ' + esc(g.name) + '</h2>' + gHtml.join('') + '</div>');
