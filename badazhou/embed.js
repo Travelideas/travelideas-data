@@ -172,10 +172,11 @@
   var BDZ_APP = 'https://travelideas.us/badazhou2026';
   var BDZ_LOGO = 'https://travelideas.github.io/travelideas-data/badazhou/logo.png'; // 八大洲小程序圖示（Eric 2026-12-04 提供）
   var ARTICLES = [
-    ['jp', '日本韓國', '日本、韓國酒店優惠', 'https://travelideas.us/b-jp-kr'],
+    // 名稱照資料分類（日本／東南亞／大中華／台港澳韓）；網址是 Eric 的短網址，之後由 Eric 調整轉址
+    ['jp', '日本', '日本酒店優惠', 'https://travelideas.us/b-jp-kr'],
     ['sea', '東南亞', '東南亞酒店優惠', 'https://travelideas.us/b-sea'],
     ['gcg', '大中華', '大中華酒店優惠', 'https://travelideas.us/b-gc'],
-    ['tw', '台灣', '台灣酒店優惠', 'https://travelideas.us/b-tw'],
+    ['tw', '台港澳韓', '台港澳、韓國酒店優惠', 'https://travelideas.us/b-tw'],
   ];
   var CTA_EVERY = 20; // 每 20 間酒店插一個「前往八大洲小程序」
   function ctaHtml() {
