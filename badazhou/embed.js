@@ -94,10 +94,10 @@
     return '（' + esc(t) + '）';
   }
   // 高亮只加顏色，不改字
-  var RE_NAME = /(\d+(?:\.\d+)?\s*-\s*\d+(?:\.\d+)?\s*折|\d+(?:\.\d+)?\s*折(?![抵扣])|住\s*\d+\s*付\s*\d+|第\s*[2二]\s*晚半價|半價)/g;
   var RE_BODY = /((?:US\$|HK\$|NT\$|S\$|RM|\$|¥|￥)\s?\d[\d,]*(?:\.\d+)?|\d[\d,]*(?:\.\d+)?(?:\s*-\s*\d[\d,]*(?:\.\d+)?)?\s*(?:美金|美元|日元|日圓|日幣|円|港幣|港元|人民幣|新台幣|台幣|泰銖|新幣|新加坡幣|新加坡元|韓元|韓幣|澳門幣|令吉|印尼盾|越南盾|披索|比索|USD|HKD|JPY|RMB|CNY|SGD|THB|MYR|KRW|MOP|TWD)|雙倍|三倍)/g;
   function hl(s, re, style) { return esc(s).replace(re, '<span style="' + style + '">$1</span>'); }
-  function hlName(s) { return hl(s, RE_NAME, ST.hlName); }
+  // 專案名稱整串紅色粗體（Eric 2026-12-04）；後面的預訂方式標籤與日期不變
+  function hlName(s) { return '<span style="' + ST.hlName + '">' + esc(s) + '</span>'; }
   function hlBody(s) { return hl(s, RE_BODY, ST.hlBody); }
 
   // ---------- 本次更新 ----------
@@ -211,10 +211,10 @@
       });
       if (h.benefit && !(state.cat || state.type)) {
         var b = h.benefit;
-        var items = b.items ? b.items.map(function (x) { return x.t; }) : b.extras;
+        var items = b.items || b.extras.map(function (t) { return { t: t }; });
         html += '<div class="bdz-promo-block bdz-exclusive-block" style="' + ST.exBlock + '"><div class="bdz-promo-title">🎁專案名稱：<span class="bdz-badge bdz-badge-gold" style="' + ST.gold + '">八大洲專享價</span></div>' +
           '<div class="bdz-promo-line">⭐活動優惠：' + (b.minNights > 1 ? b.minNights + '晚起預訂，' : '') + (b.items ? '預訂【專享價】可享以下禮遇' : '【專享價】享受原有' + (items.length ? '以及以下禮遇' : '禮遇')) + '</div>' +
-          items.map(function (x) { return '<div class="bdz-promo-line">✅' + hlBody(x) + '</div>'; }).join('') + '</div>';
+          items.map(function (x) { return '<div class="bdz-promo-line">' + (x.note ? '📌' : '✅') + hlBody(x.t) + '</div>'; }).join('') + '</div>';
       }
       return html + '</div>';
     }
