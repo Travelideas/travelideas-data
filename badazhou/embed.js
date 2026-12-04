@@ -37,6 +37,12 @@
     '.bdz .bdz-chip{font-size:14px;line-height:1.4;padding:4px 12px;margin:0;border-radius:999px;border:1px solid #D8C7A8;background:#fff;color:#2D3748;cursor:pointer;box-shadow:none;text-transform:none;font-weight:400}',
     '.bdz .bdz-chip.on{background:#1c1917;color:#fff;border-color:#1c1917}',
     '.bdz-count{font-weight:700}',
+    '.bdz-tabs{background:#1c1917;border-radius:12px;padding:12px;margin:12px 0}',
+    '.bdz-tabs-title{color:#F5E6C8;font-weight:800;font-size:17px;margin:0 0 8px;text-align:center}',
+    '.bdz-tabs-list{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}',
+    '.bdz .bdz-tab{font-size:16px;line-height:1.4;padding:7px 16px;margin:0;border-radius:999px;border:1px solid #D8C7A8;background:#fff;color:#1c1917;cursor:pointer;box-shadow:none;text-transform:none;font-weight:700}',
+    '.bdz .bdz-tab.on{background:#C9A15B;border-color:#C9A15B;color:#1c1917}',
+    '.bdz-tab-hint{color:#F5E6C8;font-size:13px;text-align:center;margin-top:6px}',
     '.bdz-nav{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}',
     '.bdz-nav a{font-size:14px;padding:3px 10px;border-radius:999px;background:#fff;border:1px solid #D8C7A8;color:#1c1917;text-decoration:none}',
     '.bdz-region{font-size:22px;font-weight:800;margin:28px 0 8px;padding-bottom:6px;border-bottom:2px solid #D8C7A8}',
@@ -128,6 +134,17 @@
     var groups = [];
     data.regions.forEach(function (r) { r.groups.forEach(function (g) { if (groups.indexOf(g.name) < 0) groups.push(g.name); }); });
     var multi = data.regions.length > 1;
+    // 多國家文章（東南亞、台港澳韓）：最上面先選國家，預設只顯示第一個國家，避免整篇太長（Eric 2026-12-04）
+    if (multi) state.region = data.regions[0].label;
+    var total = data.regions.reduce(function (n, r) { return n + r.groups.reduce(function (m, g) { return m + g.hotels.length; }, 0); }, 0);
+    function tabsHtml() {
+      return '<div class="bdz-tabs"><div class="bdz-tabs-title">🌏 選擇國家／地區（共 ' + total + ' 間酒店）</div><div class="bdz-tabs-list">' +
+        data.regions.map(function (r) {
+          var n = r.groups.reduce(function (m, g) { return m + g.hotels.length; }, 0);
+          return '<button type="button" class="bdz-tab" data-region="' + esc(r.label) + '">' + esc(r.label) + ' (' + n + ')</button>';
+        }).join('') + '<button type="button" class="bdz-tab" data-region="">全部 (' + total + ')</button></div>' +
+        '<div class="bdz-tab-hint">點國家只看該國；搜尋時會找全部國家</div></div>';
+    }
     // 依酒店集團快速跳轉：短名（萬豪、洲際…）＋間數，多到少，「其他」放最後。
     // 只有一個地區 → 放在篩選上方；多個地區（台港澳韓、東南亞）→ 每個地區標題下各放一個，只列該地區的集團
     var shortName = function (g) { return g.replace(/\s*酒店集團$/, '') || g; };
@@ -140,7 +157,7 @@
     }
 
     root.innerHTML = '<div class="bdz">' +
-      (multi ? '' : jumpBox(data.regions[0])) +
+      (multi ? tabsHtml() : jumpBox(data.regions[0])) +
       '<div class="bdz-filter">' +
       '<div class="bdz-row"><input type="search" class="bdz-q" placeholder="搜尋酒店名稱、城市或活動，例如：住3付2、萬豪、曼谷">' +
       '<span>共 <span class="bdz-count"></span> 間酒店、<span class="bdz-pcount"></span> 個活動</span></div>' +
@@ -149,7 +166,6 @@
         ? names.map(function (n) { return '<button type="button" class="bdz-chip" data-cat="' + esc(n[0]) + '">' + esc(n[0]) + ' (' + n[1] + ')</button>'; }).join('')
         : cats.map(function (c) { return '<button type="button" class="bdz-chip" data-cat="' + esc(c) + '">' + esc(c) + '</button>'; }).join('')) + '</div>' +
       '<div class="bdz-row">' +
-      (data.regions.length > 1 ? '<select class="bdz-region-s"><option value="">全部地區</option>' + data.regions.map(function (r) { return '<option>' + esc(r.label) + '</option>'; }).join('') + '</select>' : '') +
       '<select class="bdz-group-s"><option value="">全部集團</option>' + groups.map(function (g) { return '<option>' + esc(g) + '</option>'; }).join('') + '</select>' +
       '<select class="bdz-type-s"><option value="">全部預訂方式</option>' + types.map(function (t) { return '<option>' + esc(t) + '</option>'; }).join('') + '</select>' +
       '<label><input type="checkbox" class="bdz-hot-c"> 只看熱門</label></div>' +
@@ -164,13 +180,13 @@
       return true;
     }
     function hotelText(h) {
-      return (h.name + ' ' + h.en + ' ' + h.city + ' ' + h.promos.map(function (p) { return p.title + ' ' + p.lines.map(function (l) { return l.text; }).join(' '); }).join(' ')).toLowerCase();
+      return (h.name + ' ' + h.en + ' ' + h.city + ' ' + h.promos.map(function (p) { return p.title + ' ' + p.lines.map(function (l) { return l.text; }).join(' '); }).join(' ')).toLowerCase().replace(/臺/g, '台'); // 搜「台北」也找得到「臺北」
     }
     function draw() {
-      var q = state.q.toLowerCase();
-      var out = [], nav = [], nHotels = 0, nPromos = 0;
+      var q = state.q.toLowerCase().replace(/臺/g, '台');
+      var out = [], nav = [], nHotels = 0, nPromos = 0, chipN = {};
       data.regions.forEach(function (r, ri) {
-        if (state.region && r.label !== state.region) return;
+        if (state.region && !q && r.label !== state.region) return; // 搜尋時找全部國家
         var rHtml = [];
         r.groups.forEach(function (g) {
           if (state.group && g.name !== state.group) return;
@@ -178,6 +194,9 @@
           g.hotels.forEach(function (h) {
             if (state.hot && !h.hot) return;
             if (q && hotelText(h).indexOf(q) < 0 && g.name.toLowerCase().indexOf(q) < 0) return;
+            // 活動按鈕的間數跟著目前的國家／搜尋走（不看已選的活動）
+            var seenCat = {};
+            h.promos.forEach(function (p) { if (state.type && p.type !== state.type) return; var k = names ? (p.grp || p.name) : null; if (k && !seenCat[k]) { seenCat[k] = 1; chipN[k] = (chipN[k] || 0) + 1; } });
             var ps = h.promos.filter(promoMatch);
             var filtering = state.cat || state.type;
             if (filtering && !ps.length) return;
@@ -191,6 +210,12 @@
           nav.push('<a href="#' + id + '">📍 ' + esc(r.label) + '</a>');
           out.push('<div class="bdz-region" id="' + id + '">📍 ' + esc(r.label) + '</div>' + (multi ? jumpBox(r) : '') + rHtml.join(''));
         }
+      });
+      root.querySelectorAll('.bdz-tab').forEach(function (x) { x.classList.toggle('on', !q && x.getAttribute('data-region') === state.region); });
+      if (names) root.querySelectorAll('.bdz-chip[data-cat]').forEach(function (x) {
+        var k = x.getAttribute('data-cat'); if (!k) return;
+        x.textContent = k + ' (' + (chipN[k] || 0) + ')';
+        x.style.display = chipN[k] || state.cat === k ? '' : 'none';
       });
       $('.bdz-count').textContent = nHotels;
       $('.bdz-pcount').textContent = nPromos;
@@ -227,7 +252,7 @@
         var find = function () { return [].filter.call(root.querySelectorAll('.bdz-group-section'), function (x) { return x.getAttribute('data-bdz-group') === g && x.getAttribute('data-bdz-region') === rl; })[0]; };
         var el = find();
         if (!el) { // 被篩選條件藏起來了 → 清掉篩選再跳
-          state = { q: '', cat: '', type: '', region: '', group: '', hot: false };
+          state = { q: '', cat: '', type: '', region: rl, group: '', hot: false }; // 留在按鈕所屬的國家
           root.querySelectorAll('.bdz-filter input[type=search]').forEach(function (x) { x.value = ''; });
           root.querySelectorAll('.bdz-filter select').forEach(function (x) { x.value = ''; });
           root.querySelectorAll('.bdz-filter input[type=checkbox]').forEach(function (x) { x.checked = false; });
@@ -245,7 +270,14 @@
         draw();
       });
     });
-    if ($('.bdz-region-s')) $('.bdz-region-s').addEventListener('change', function (e) { state.region = e.target.value; draw(); });
+    root.querySelectorAll('.bdz-tab').forEach(function (b) {
+      b.addEventListener('click', function () {
+        state.region = b.getAttribute('data-region');
+        if (state.q) { state.q = ''; $('.bdz-q').value = ''; }
+        draw();
+        var t = $('.bdz-tabs'); if (t && t.getBoundingClientRect().top < 0) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
     $('.bdz-group-s').addEventListener('change', function (e) { state.group = e.target.value; draw(); });
     $('.bdz-type-s').addEventListener('change', function (e) { state.type = e.target.value; draw(); });
     $('.bdz-hot-c').addEventListener('change', function (e) { state.hot = e.target.checked; draw(); });
