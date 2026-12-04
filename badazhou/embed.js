@@ -4,7 +4,7 @@
  *   <div id="bdz-update" data-article="jp"></div>
  *   <div id="bdz-list" data-article="jp"></div>
  *   <script src="…/badazhou/embed.js"></script>
- * 資料：https://hub.travelideas.workers.dev/data/badazhou-{jp|tw|gcg|sea}.json（可用 data-src 改）
+ * 資料：https://hub.travelideas.workers.dev/data/badazhou-{tw|jp|kr|sea|gcg|hkmo}.json（可用 data-src 改）
  */
 (function () {
   'use strict';
@@ -156,7 +156,8 @@
   // 城市排序（Eric 2026-12-04）：先首都、一級城市、大型旅遊城市，其餘再依酒店間數；「其他城市」最後
   var CITY_ORDER = {
     '日本': ['東京', '大阪', '京都', '北海道', '沖繩', '福岡', '神奈川', '愛知', '奈良', '兵庫', '廣島', '石川', '長崎', '靜岡', '長野', '宮城'],
-    '中國大陸': ['上海', '北京', '廣州', '深圳', '成都', '杭州', '重慶', '西安', '三亞', '廈門', '南京', '蘇州', '天津', '武漢', '長沙', '昆明', '麗江', '青島', '大連', '珠海'],
+    '中國': ['上海', '北京', '廣州', '深圳', '成都', '杭州', '重慶', '西安', '三亞', '廈門', '南京', '蘇州', '天津', '武漢', '長沙', '昆明', '麗江', '青島', '大連', '珠海'],
+    '中國大陸': ['上海', '北京', '廣州', '深圳', '成都', '杭州', '重慶', '西安', '三亞', '廈門', '南京', '蘇州', '天津', '武漢', '長沙', '昆明', '麗江', '青島', '大連', '珠海'], // 改名前已發布的資料用這個名稱
     '泰國': ['曼谷', '普吉島', '清邁', '芭堤雅', '蘇梅島', '甲米', '華欣', '清萊'],
     '越南': ['河內', '胡志明', '峴港', '會安', '芽莊', '富國島', '下龍'],
     '印尼': ['雅加達', '巴厘島', '峇里島', '日惹', '龍目島'],
@@ -168,15 +169,17 @@
     '台灣': ['臺北', '台北', '新北', '臺中', '台中', '高雄', '臺南', '台南', '花蓮', '宜蘭'],
     '新加坡': ['新加坡', '聖淘沙'],
   };
-  // 行動呼籲與四篇互連（Eric 2026-12-04）
+  // 行動呼籲與各篇互連（Eric 2026-12-04）
   var BDZ_APP = 'https://travelideas.us/badazhou2026';
   var BDZ_LOGO = 'https://travelideas.github.io/travelideas-data/badazhou/logo.png'; // 八大洲小程序圖示（Eric 2026-12-04 提供）
   var ARTICLES = [
-    // 名稱照資料分類（日本／東南亞／大中華／台港澳韓）；網址是 Eric 的短網址，之後由 Eric 調整轉址
-    ['jp', '日本', '日本酒店優惠', 'https://travelideas.us/b-jp-kr'],
-    ['sea', '東南亞', '東南亞酒店優惠', 'https://travelideas.us/b-sea'],
-    ['gcg', '大中華', '大中華酒店優惠', 'https://travelideas.us/b-gc'],
-    ['tw', '台港澳韓', '台港澳、韓國酒店優惠', 'https://travelideas.us/b-tw'],
+    // 順序：台灣、日本、韓國、東南亞、中國、港澳；一律用文章完整網址，不用短網址，讓 Google 看得出文章互連（Eric 2026-12-04）
+    ['tw', '台灣', '台灣酒店優惠', 'https://www.travelideas.tw/2024/10/badazhou-tw.html'],
+    ['jp', '日本', '日本酒店優惠', 'https://www.travelideas.tw/2023/12/badazhou-jp-kr.html'],
+    ['kr', '韓國', '韓國酒店優惠', 'https://www.travelideas.tw/2026/12/badazhou-kr.html'],
+    ['sea', '東南亞', '東南亞酒店優惠', 'https://www.travelideas.tw/2023/12/badazhou-sea.html'],
+    ['gcg', '中國', '中國酒店優惠', 'https://www.travelideas.tw/2023/11/badazhou.html'],
+    ['hkmo', '港澳', '港澳酒店優惠', 'https://www.travelideas.tw/2026/12/badazhou-hk-mo.html'],
   ];
   var CTA_EVERY = 20; // 每 20 間酒店插一個「前往八大洲小程序」
   function ctaHtml() {
@@ -186,7 +189,7 @@
     return '<nav class="bdz-more-links" aria-label="其他地區酒店優惠"><div class="bdz-more-links-title">🎡 其他地區酒店優惠</div>' +
       ARTICLES.filter(function (a) { return a[0] !== article; }).map(function (a) { return '<a href="' + a[3] + '">【' + esc(a[2]) + '】訂房神器八大洲優惠活動整理</a>'; }).join('') + '</nav>';
   }
-  // 浮動按鈕：右下角「八」圓圈＋最下面四篇切換；只在優惠清單出現在畫面上時顯示
+  // 浮動按鈕：右下角「八」圓圈＋最下面各篇切換；只在優惠清單出現在畫面上時顯示
   function floatingUi(root, article) {
     if (document.getElementById('bdz-float')) return;
     var f = document.createElement('div');
@@ -236,7 +239,7 @@
       if (at.length > 1) areas[r.label] = { tabs: at, key: function (h) { var a = areaOf(data.article, h.city); return keep[a] ? a : OTHER_AREA; } };
     });
     var curRegion = function () { return multi ? state.region : data.regions[0].label; };
-    // 預設「全部」，但依分頁順序排（台港澳韓先台灣、東南亞先泰國曼谷、日本先東京、大中華先上海），一次 20 間往下滑接著顯示（Eric 2026-12-04）
+    // 預設「全部」，但依分頁順序排（港澳先香港、東南亞先泰國曼谷、日本先東京、中國先上海），一次 20 間往下滑接著顯示（Eric 2026-12-04）
     function pickRegion(label) { state.region = multi ? label : ''; state.area = ''; }
     function bar(title, list, all, kind) {
       return '<div class="bdz-tabs-title">' + title + '</div><div class="bdz-tabs-list">' +
@@ -263,7 +266,7 @@
     root.innerHTML = '<div class="bdz"><div class="bdz-tabbox"></div>' +
       '<div class="bdz-jumptop"></div>' +
       '<div class="bdz-filter">' +
-      '<div class="bdz-row"><input type="search" class="bdz-q" placeholder="搜尋酒店名稱、城市或活動，例如：住3付2、萬豪、' + (data.article === 'jp' ? '京都' : data.article === 'gcg' ? '上海' : '曼谷') + '">' +
+      '<div class="bdz-row"><input type="search" class="bdz-q" placeholder="搜尋酒店名稱、城市或活動，例如：住3付2、萬豪、' + ({ tw: '台北', jp: '京都', kr: '首爾', gcg: '上海', hkmo: '香港' }[data.article] || '曼谷') + '">' +
       '<span>共 <span class="bdz-count"></span> 間酒店、<span class="bdz-pcount"></span> 個活動</span></div>' +
       '<div class="bdz-row bdz-cats"><button type="button" class="bdz-chip on" data-cat="">全部活動</button>' +
       (names
@@ -429,7 +432,7 @@
       var el = document.getElementById(pair[0]);
       if (!el || el.getAttribute('data-bdz-done')) return;
       var a = el.getAttribute('data-article');
-      if (!/^(jp|tw|gcg|sea)$/.test(a || '')) return;
+      if (!/^(tw|jp|kr|sea|gcg|hkmo)$/.test(a || '')) return;
       el.setAttribute('data-bdz-done', '1');
       el.innerHTML = '<div class="bdz-note">優惠資料載入中…</div>';
       load(a, el.getAttribute('data-src')).then(function (data) { pair[1](el, data); }).catch(function () {
