@@ -61,6 +61,7 @@
     '.bdz-cta{text-align:center;margin:18px 0 26px}',
     '.bdz .bdz-cta-btn{display:inline-block;width:100%;max-width:520px;background:linear-gradient(90deg,#C59B27,#E8C766);color:#1A1A1A!important;font-weight:800;font-size:18px;padding:14px 18px;border-radius:999px;text-decoration:none!important;box-shadow:0 3px 10px rgba(0,0,0,.18)}',
     '.bdz .bdz-cta-btn span{font-weight:600;font-size:14px}',
+    '.bdz .bdz-cta-btn img{width:34px;height:34px;border-radius:50%;vertical-align:middle;margin:-4px 8px 0 0;background:#fff;box-shadow:0 0 0 2px #fff;display:inline-block}',
     '.bdz-more-links{background:#F8F6F1;border:1px solid #E7E2D8;border-radius:14px;padding:14px 16px;margin:18px 0}',
     '.bdz-more-links-title{font-weight:800;font-size:17px;margin-bottom:6px}',
     '.bdz .bdz-more-links a{display:block;padding:6px 0;color:#1A1A1A;font-weight:600;text-decoration:underline}',
@@ -68,15 +69,15 @@
     '#bdz-float{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;pointer-events:none;opacity:0;transform:translateY(20px);transition:opacity .25s,transform .25s}',
     '#bdz-float.show{opacity:1;transform:none}',
     '#bdz-float.show a{pointer-events:auto}',
-    '#bdz-float .bdz-fab{position:absolute;right:16px;bottom:66px;width:60px;height:60px;border-radius:50%;background:#1A1A1A;border:2px solid #C59B27;color:#FDE68A!important;text-decoration:none!important;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.3);animation:bdzPulse 2.4s ease-in-out infinite}',
-    '#bdz-float .bdz-fab b{font-size:24px;line-height:1}',
-    '#bdz-float .bdz-fab span{font-size:10px;line-height:1.2;margin-top:2px}',
-    '@keyframes bdzPulse{0%,100%{box-shadow:0 4px 14px rgba(0,0,0,.3),0 0 0 0 rgba(197,155,39,.5)}50%{box-shadow:0 4px 14px rgba(0,0,0,.3),0 0 0 10px rgba(197,155,39,0)}}',
+    '#bdz-float .bdz-fab{position:absolute;right:16px;bottom:72px;width:60px;height:60px;border-radius:50%;background:#fff;border:2px solid #F07A2A;text-decoration:none!important;display:block;box-shadow:0 4px 14px rgba(0,0,0,.3);animation:bdzPulse 2.4s ease-in-out infinite}',
+    '#bdz-float .bdz-fab img{width:56px;height:56px;border-radius:50%;display:block;margin:0}',
+    '#bdz-float .bdz-fab span{position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);background:#F07A2A;color:#fff!important;font-size:11px;font-weight:700;line-height:1;padding:3px 6px;border-radius:999px;white-space:nowrap}',
+    '@keyframes bdzPulse{0%,100%{box-shadow:0 4px 14px rgba(0,0,0,.3),0 0 0 0 rgba(240,122,42,.5)}50%{box-shadow:0 4px 14px rgba(0,0,0,.3),0 0 0 10px rgba(240,122,42,0)}}',
     '@media (prefers-reduced-motion:reduce){#bdz-float .bdz-fab{animation:none}}',
     '#bdz-float .bdz-dock{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;gap:6px;background:rgba(26,26,26,.92);padding:6px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25);max-width:calc(100% - 20px)}',
     '#bdz-float .bdz-dock a{font-family:inherit;font-size:14px;font-weight:700;color:#FDE68A!important;text-decoration:none!important;padding:7px 14px;border-radius:999px;white-space:nowrap}',
     '#bdz-float .bdz-dock a.on{background:#C59B27;color:#1A1A1A!important}',
-    '@media (max-width:420px){#bdz-float .bdz-dock a{font-size:13px;padding:6px 10px}#bdz-float .bdz-fab{right:10px;width:54px;height:54px}}',
+    '@media (max-width:420px){#bdz-float .bdz-dock a{font-size:13px;padding:6px 10px}#bdz-float .bdz-fab{right:10px}}',
   ].join('');
 
   function injectCss() {
@@ -169,6 +170,7 @@
   };
   // 行動呼籲與四篇互連（Eric 2026-12-04）
   var BDZ_APP = 'https://travelideas.us/badazhou2026';
+  var BDZ_LOGO = 'https://travelideas.github.io/travelideas-data/badazhou/logo.png'; // 八大洲小程序圖示（Eric 2026-12-04 提供）
   var ARTICLES = [
     ['jp', '日本韓國', '日本、韓國酒店優惠', 'https://travelideas.us/b-jp-kr'],
     ['sea', '東南亞', '東南亞酒店優惠', 'https://travelideas.us/b-sea'],
@@ -177,7 +179,7 @@
   ];
   var CTA_EVERY = 20; // 每 20 間酒店插一個「前往八大洲小程序」
   function ctaHtml() {
-    return '<div class="bdz-cta"><a class="bdz-cta-btn" href="' + BDZ_APP + '" target="_blank" rel="noopener">👉 前往八大洲小程序<span>（跳轉微信小程序）</span></a></div>';
+    return '<div class="bdz-cta"><a class="bdz-cta-btn" href="' + BDZ_APP + '" target="_blank" rel="noopener"><img src="' + BDZ_LOGO + '" alt="" width="34" height="34">前往八大洲小程序<span>（跳轉微信小程序）</span></a></div>';
   }
   function linksHtml(article) {
     return '<nav class="bdz-more-links" aria-label="其他地區酒店優惠"><div class="bdz-more-links-title">🎡 其他地區酒店優惠</div>' +
@@ -188,7 +190,7 @@
     if (document.getElementById('bdz-float')) return;
     var f = document.createElement('div');
     f.id = 'bdz-float';
-    f.innerHTML = '<a class="bdz-fab" href="' + BDZ_APP + '" target="_blank" rel="noopener" aria-label="前往八大洲小程序"><b>八</b><span>小程序</span></a>' +
+    f.innerHTML = '<a class="bdz-fab" href="' + BDZ_APP + '" target="_blank" rel="noopener" aria-label="前往八大洲小程序"><img src="' + BDZ_LOGO + '" alt="八大洲" width="56" height="56"><span>八大洲</span></a>' +
       '<nav class="bdz-dock" aria-label="切換地區">' + ARTICLES.map(function (a) {
         return '<a href="' + a[3] + '"' + (a[0] === article ? ' class="on" aria-current="page"' : '') + '>' + esc(a[1]) + '</a>';
       }).join('') + '</nav>';
