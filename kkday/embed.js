@@ -11,9 +11,15 @@
   const upcoming=x=>x.start&&day(x.start)>now;
   const get=u=>fetch(BASE+u+'?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(u+' '+r.status);return r.json()});
   const addCid=u=>{
-    if(!u)return '';
-    try{const x=new URL(u,location.href);if(/kkday\.com$/.test(x.hostname)||/\.kkday\.com$/.test(x.hostname)){if(!x.searchParams.has('cid'))x.searchParams.set('cid','5149');return x.toString();}}catch(e){}
-    return u;
+    if(!u||typeof u!=='string')return '';
+    try{
+      const x=new URL(u,location.href);
+      if(x.protocol!=='https:')return '';
+      if(x.hostname==='kkday.com'||x.hostname.endsWith('.kkday.com')){
+        if(!x.searchParams.has('cid'))x.searchParams.set('cid','5149');
+      }
+      return x.toString();
+    }catch(e){return '';}
   };
 
   const style=document.createElement('style');
@@ -61,7 +67,7 @@
   }
 
   function codeBox(code){return code?'<div class="code"><span>優惠碼</span><b>'+esc(code)+'</b><button type="button" class="copy" data-code="'+esc(code)+'">複製</button></div>':''}
-  function button(url,label){return url?'<div class="actions"><a class="btn" href="'+esc(addCid(url))+'" target="_blank" rel="nofollow sponsored noopener">'+esc(label||'查看優惠')+'</a></div>':''}
+  function button(url,label){const safe=addCid(url);return safe?'<div class="actions"><a class="btn" href="'+esc(safe)+'" target="_blank" rel="nofollow sponsored noopener">'+esc(label||'查看優惠')+'</a></div>':''}
   function couponCard(x,featured=false){return '<article class="card'+(featured?' featured':'')+'"><div class="row"><div><div class="title">'+esc(x.label||x.scope||x.code)+'</div><div class="meta">'+esc(x.start||'現在')+' ～ '+esc(x.end||'依活動')+'</div></div><span class="badge">'+(upcoming(x)?'即將開始':'進行中')+'</span></div><div class="offer">'+esc(x.benefit||'')+'</div>'+codeBox(x.code)+'</article>'}
   function campaignCard(x){return '<article class="card featured"><div class="row"><div><div class="title">'+esc(x.title)+'</div><div class="meta">'+esc(x.start||'現在')+' ～ '+esc(x.end||'依活動')+'</div></div><span class="badge">'+(upcoming(x)?'即將開始':'進行中')+'</span></div><div class="offer">'+esc(x.offer||'')+'</div>'+button(x.landing_url,'查看活動')+'</article>'}
   function promoCard(x){const meta=[x.booking_start&&('活動 '+x.booking_start),x.booking_end&&('至 '+x.booking_end),x.travel_date&&('使用日 '+x.travel_date),x.limit].filter(Boolean).join(' · ');return '<article class="card promo featured"><div class="title">'+esc(x.title)+'</div>'+(meta?'<div class="meta">'+esc(meta)+'</div>':'')+'<div class="offer">'+esc(x.promotion||'')+'</div>'+button(x.url,'查看商品')+'</article>'}
