@@ -271,7 +271,7 @@
       '<span>共 <span class="bdz-count"></span> 間酒店、<span class="bdz-pcount"></span> 個活動</span></div>' +
       '<div class="bdz-row bdz-cats"><button type="button" class="bdz-chip on" data-cat="">全部活動</button>' +
       (names
-        ? names.map(function (n) { return '<button type="button" class="bdz-chip" data-cat="' + esc(n[0]) + '">' + esc(n[0]) + ' (' + n[1] + ')</button>'; }).join('')
+        ? names.map(function (n) { return '<button type="button" class="bdz-chip" data-cat="' + esc(n[0]) + '">' + esc(n[0]) + ' (' + esc(n[1]) + ')</button>'; }).join('')
         : cats.map(function (c) { return '<button type="button" class="bdz-chip" data-cat="' + esc(c) + '">' + esc(c) + '</button>'; }).join('')) + '</div>' +
       '<div class="bdz-row">' +
       '<select class="bdz-group-s"><option value="">全部集團</option>' + groups.map(function (g) { return '<option>' + esc(g) + '</option>'; }).join('') + '</select>' +
@@ -326,7 +326,7 @@
           if (!sHtml.length) return;
           var title = area ? (multi ? r.label + '・' + area : area) : r.label;
           var showHead = multi || area;
-          rOut.push((showHead ? '<div class="bdz-region" id="bdz-' + data.article + '-r' + ri + '-a' + ai + '">📍 ' + esc(title) + '</div>' : '') +
+          rOut.push((showHead ? '<div class="bdz-region" id="bdz-' + esc(data.article) + '-r' + ri + '-a' + ai + '">📍 ' + esc(title) + '</div>' : '') +
             (multi || area ? jumpBox(title, sJump) : '') + sHtml.join(''));
         });
         out.push(rOut.join(''));
@@ -354,8 +354,9 @@
     function reset() { limit = PAGE; draw(); }
     // 排版規格（Eric 2026-12-03）：集團大標題、酒店卡片、一般方案黑邊框、專享價金邊框、標籤顏色、折扣與金額高亮
     function hotelHtml(h, ps) {
-      var hot = h.hot ? '<span class="bdz-hot-badge" style="' + ST.hot + '">🔥 熱門' + (h.hot <= 3 && !h.rank ? ' NO.' + h.hot : '') + '</span>' : '';
-      var html = '<div class="bdz-hotel-card"><h3 class="bdz-hotel-title" style="' + ST.hotel + '">' + (h.rank ? '<span style="' + ST.gold + 'margin-right:6px">No.' + h.rank + '</span>' : '🔶 ') + esc(h.name) + (hot ? ' ' + hot : '') + (h.rank ? '' : ' 🔶') + '</h3>' +
+      var hotNum = Number(h.hot);
+      var hot = h.hot ? '<span class="bdz-hot-badge" style="' + ST.hot + '">🔥 熱門' + (Number.isFinite(hotNum) && hotNum > 0 && hotNum <= 3 && !h.rank ? ' NO.' + esc(hotNum) : '') + '</span>' : '';
+      var html = '<div class="bdz-hotel-card"><h3 class="bdz-hotel-title" style="' + ST.hotel + '">' + (h.rank ? '<span style="' + ST.gold + 'margin-right:6px">No.' + esc(h.rank) + '</span>' : '🔶 ') + esc(h.name) + (hot ? ' ' + hot : '') + (h.rank ? '' : ' 🔶') + '</h3>' +
         (h.en || h.city ? '<div class="bdz-en">' + esc([h.en, h.city].filter(Boolean).join('｜')) + '</div>' : '');
       ps.forEach(function (p) {
         var t = splitTitle(p);
@@ -366,9 +367,10 @@
       });
       if (h.benefit && !(state.cat || state.type)) {
         var b = h.benefit;
+        var minN = Number(b.minNights);
         var items = b.items || b.extras.map(function (t) { return { t: t }; });
         html += '<div class="bdz-promo-block bdz-exclusive-block" style="' + ST.exBlock + '"><div class="bdz-promo-title">🎁專案名稱：<span class="bdz-badge bdz-badge-gold" style="' + ST.gold + '">八大洲專享價</span></div>' +
-          '<div class="bdz-promo-line">⭐活動優惠：' + (b.minNights > 1 ? b.minNights + '晚起預訂，' : '') + (b.items ? '預訂【專享價】可享以下禮遇' : '【專享價】享受原有' + (items.length ? '以及以下禮遇' : '禮遇')) + '</div>' +
+          '<div class="bdz-promo-line">⭐活動優惠：' + (Number.isFinite(minN) && minN > 1 ? esc(minN) + '晚起預訂，' : '') + (b.items ? '預訂【專享價】可享以下禮遇' : '【專享價】享受原有' + (items.length ? '以及以下禮遇' : '禮遇')) + '</div>' +
           items.map(function (x) { return '<div class="bdz-promo-line">' + (x.note ? '📌' : '✅') + hlBody(x.t) + '</div>'; }).join('') + '</div>';
       }
       return html + '</div>';
@@ -418,9 +420,22 @@
   }
 
   // ---------- 自動載入 ----------
+  var ALLOWED_SRC_ORIGINS = ['https://hub.travelideas.workers.dev', 'https://travelideas.github.io', 'https://data.travelideas.tw'];
+  function resolveAllowedSrc(src) {
+    if (!src) return null;
+    try {
+      var u = new URL(src, window.location.href);
+      if (u.protocol !== 'https:' || ALLOWED_SRC_ORIGINS.indexOf(u.origin) < 0) return false;
+      return u.toString();
+    } catch (e) {
+      return false;
+    }
+  }
   var cache = {};
   function load(article, src) {
-    var url = src || DATA_BASE + article + '.json';
+    var safeSrc = resolveAllowedSrc(src);
+    if (safeSrc === false) return Promise.reject(new Error('invalid_src'));
+    var url = safeSrc || DATA_BASE + article + '.json';
     if (!cache[url]) {
       cache[url] = fetch(url, { cache: 'no-cache' }).then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -434,7 +449,7 @@
       var el = document.getElementById(pair[0]);
       if (!el || el.getAttribute('data-bdz-done')) return;
       var a = el.getAttribute('data-article');
-      if (!/^(tw|jp|kr|sea|gcg|hkmo|c-[a-z0-9]+(?:-[a-z0-9]+)*)$/.test(a || '') && a.length <= 40) return;
+      if (!a || a.length > 40 || !/^(tw|jp|kr|sea|gcg|hkmo|c-[a-z0-9]+(?:-[a-z0-9]+)*)$/.test(a)) return;
       el.setAttribute('data-bdz-done', '1');
       el.innerHTML = '<div class="bdz-note">優惠資料載入中…</div>';
       load(a, el.getAttribute('data-src')).then(function (data) { pair[1](el, data); }).catch(function () {
